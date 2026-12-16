@@ -8,10 +8,16 @@ import { Keypair, nativeToScVal, xdr } from '@stellar/stellar-sdk';
 import * as txUtils from '../src/utils/transaction';
 
 const FAKE_CONTRACT = 'CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABSC4';
-const FAKE_ADDRESS  = Keypair.random().publicKey();
+const FAKE_ADDRESS = Keypair.random().publicKey();
 
 function simSuccess(retval: ReturnType<typeof nativeToScVal>) {
-  return { result: { retval }, latestLedger: 1, minResourceFee: '100', transactionData: '', events: [] };
+  return {
+    result: { retval },
+    latestLedger: 1,
+    minResourceFee: '100',
+    transactionData: '',
+    events: [],
+  };
 }
 
 describe('TokenModule', () => {
@@ -59,16 +65,22 @@ describe('TokenModule', () => {
   });
 
   it('totalHolders() returns 0 when contract returns no result', async () => {
-    mockSimulate.mockResolvedValue({ result: { retval: undefined }, latestLedger: 1, minResourceFee: '100', transactionData: '', events: [] });
+    mockSimulate.mockResolvedValue({
+      result: { retval: undefined },
+      latestLedger: 1,
+      minResourceFee: '100',
+      transactionData: '',
+      events: [],
+    });
     await expect(client.token.totalHolders()).resolves.toBe(0);
   });
 
   // -- Write methods — keypair guard -----------------------------------------
 
   it('mint() throws without keypair', async () => {
-    await expect(
-      client.token.mint({ to: FAKE_ADDRESS, amount: 1_000_000n }),
-    ).rejects.toThrow('Keypair is required');
+    await expect(client.token.mint({ to: FAKE_ADDRESS, amount: 1_000_000n })).rejects.toThrow(
+      'Keypair is required',
+    );
   });
 
   it('burn() throws without keypair', async () => {
@@ -76,7 +88,9 @@ describe('TokenModule', () => {
   });
 
   it('burnFrom() throws without keypair', async () => {
-    await expect(client.token.burnFrom(FAKE_ADDRESS, 500_000n)).rejects.toThrow('Keypair is required');
+    await expect(client.token.burnFrom(FAKE_ADDRESS, 500_000n)).rejects.toThrow(
+      'Keypair is required',
+    );
   });
 
   it('transfer() throws without keypair', async () => {
@@ -86,14 +100,19 @@ describe('TokenModule', () => {
   });
 
   it('transferFrom() throws without keypair', async () => {
-    await expect(
-      client.token.transferFrom(FAKE_ADDRESS, FAKE_ADDRESS, 100n),
-    ).rejects.toThrow('Keypair is required');
+    await expect(client.token.transferFrom(FAKE_ADDRESS, FAKE_ADDRESS, 100n)).rejects.toThrow(
+      'Keypair is required',
+    );
   });
 
   it('approve() throws without keypair', async () => {
     await expect(
-      client.token.approve({ from: FAKE_ADDRESS, spender: FAKE_ADDRESS, amount: 1_000n, expirationLedger: 999_999 }),
+      client.token.approve({
+        from: FAKE_ADDRESS,
+        spender: FAKE_ADDRESS,
+        amount: 1_000n,
+        expirationLedger: 999_999,
+      }),
     ).rejects.toThrow('Keypair is required');
   });
 
@@ -118,7 +137,9 @@ describe('TokenModule', () => {
   });
 
   it('burnFrom() rejects amount <= 0', async () => {
-    await expect(client.token.burnFrom(FAKE_ADDRESS, 0n)).rejects.toThrow('amount must be greater than 0');
+    await expect(client.token.burnFrom(FAKE_ADDRESS, 0n)).rejects.toThrow(
+      'amount must be greater than 0',
+    );
   });
 
   // -- balanceOfBatch (#93) --------------------------------------------------
@@ -164,9 +185,9 @@ describe('TokenModule', () => {
     it('accepts memo exactly 64 bytes without throwing memo validation error', async () => {
       const memo64 = 'a'.repeat(64);
       // Without keypair it throws ReadOnlyClient, not memo validation
-      await expect(
-        client.token.transferWithMemo(FAKE_ADDRESS, 1_000n, memo64),
-      ).rejects.toThrow('Keypair is required');
+      await expect(client.token.transferWithMemo(FAKE_ADDRESS, 1_000n, memo64)).rejects.toThrow(
+        'Keypair is required',
+      );
     });
   });
 
@@ -175,7 +196,10 @@ describe('TokenModule', () => {
   it('isFrozen() returns true when contract returns ScvBool true', async () => {
     mockSimulate.mockResolvedValue({
       result: { retval: xdr.ScVal.scvBool(true) },
-      latestLedger: 1, minResourceFee: '100', transactionData: '', events: [],
+      latestLedger: 1,
+      minResourceFee: '100',
+      transactionData: '',
+      events: [],
     });
     await expect(client.token.isFrozen(FAKE_ADDRESS)).resolves.toBe(true);
   });
@@ -183,7 +207,10 @@ describe('TokenModule', () => {
   it('isFrozen() returns false when contract returns ScvBool false', async () => {
     mockSimulate.mockResolvedValue({
       result: { retval: xdr.ScVal.scvBool(false) },
-      latestLedger: 1, minResourceFee: '100', transactionData: '', events: [],
+      latestLedger: 1,
+      minResourceFee: '100',
+      transactionData: '',
+      events: [],
     });
     await expect(client.token.isFrozen(FAKE_ADDRESS)).resolves.toBe(false);
   });
@@ -201,7 +228,13 @@ describe('TokenModule', () => {
   });
 
   it('allowance() returns 0n when no result value', async () => {
-    mockSimulate.mockResolvedValue({ result: undefined, latestLedger: 1, minResourceFee: '100', transactionData: '', events: [] });
+    mockSimulate.mockResolvedValue({
+      result: undefined,
+      latestLedger: 1,
+      minResourceFee: '100',
+      transactionData: '',
+      events: [],
+    });
     await expect(client.token.allowance(FAKE_ADDRESS, FAKE_ADDRESS)).resolves.toBe(0n);
   });
 
@@ -262,7 +295,9 @@ describe('TokenModule', () => {
     });
 
     it('decodes totalSupply from i128 as bigint', async () => {
-      mockSimulate.mockResolvedValue(simSuccess(nativeToScVal(1_000_000_000_000n, { type: 'i128' })));
+      mockSimulate.mockResolvedValue(
+        simSuccess(nativeToScVal(1_000_000_000_000n, { type: 'i128' })),
+      );
       expect(await client.token.totalSupply()).toBe(1_000_000_000_000n);
     });
 
@@ -396,7 +431,9 @@ describe('TokenModule', () => {
       const keypair = Keypair.random();
       const clientWithKey = new VeriTixClient(getTestnetConfig(FAKE_CONTRACT), keypair);
       const mockServer = {
-        simulateTransaction: jest.fn().mockResolvedValue(simSuccess(nativeToScVal(1000n, { type: 'i128' }))),
+        simulateTransaction: jest.fn().mockResolvedValue(
+          simSuccess(nativeToScVal(1000n, { type: 'i128' })),
+        ),
         getAccount: jest.fn().mockResolvedValue({
           accountId: () => keypair.publicKey(),
           sequenceNumber: () => '0',
@@ -419,7 +456,9 @@ describe('TokenModule', () => {
       const keypair = Keypair.random();
       const clientWithKey = new VeriTixClient(getTestnetConfig(FAKE_CONTRACT), keypair);
       const mockServer = {
-        simulateTransaction: jest.fn().mockResolvedValue(simSuccess(nativeToScVal(1000n, { type: 'i128' }))),
+        simulateTransaction: jest.fn().mockResolvedValue(
+          simSuccess(nativeToScVal(1000n, { type: 'i128' })),
+        ),
         getAccount: jest.fn().mockResolvedValue({
           accountId: () => keypair.publicKey(),
           sequenceNumber: () => '0',
@@ -468,9 +507,9 @@ describe('TokenModule', () => {
     it('read-only client throws on mint()', async () => {
       const readOnlyClient = new VeriTixClient(getTestnetConfig(FAKE_CONTRACT));
       (readOnlyClient as any).setServer({ simulateTransaction: mockSimulate });
-      await expect(
-        readOnlyClient.token.mint({ to: FAKE_ADDRESS, amount: 1_000n }),
-      ).rejects.toThrow('Keypair is required');
+      await expect(readOnlyClient.token.mint({ to: FAKE_ADDRESS, amount: 1_000n })).rejects.toThrow(
+        'Keypair is required',
+      );
     });
 
     it('read-only client throws on transfer()', async () => {
@@ -490,7 +529,9 @@ describe('TokenModule', () => {
     it('read-only client throws on burnFrom()', async () => {
       const readOnlyClient = new VeriTixClient(getTestnetConfig(FAKE_CONTRACT));
       (readOnlyClient as any).setServer({ simulateTransaction: mockSimulate });
-      await expect(readOnlyClient.token.burnFrom(FAKE_ADDRESS, 500n)).rejects.toThrow('Keypair is required');
+      await expect(readOnlyClient.token.burnFrom(FAKE_ADDRESS, 500n)).rejects.toThrow(
+        'Keypair is required',
+      );
     });
 
     it('read-only client throws on approve()', async () => {
