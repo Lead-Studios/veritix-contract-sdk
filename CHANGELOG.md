@@ -14,6 +14,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ## [Unreleased]
 
 ### Added
+- `AdminModule.cancelEvent(escrowIds)` — cancels an event in chunks of up to 50 escrow IDs via `cancel_event`, reporting `{ settled, failed, txHashes }` without aborting remaining chunks on partial failure (#1102)
 - `src/utils/polling/` — `PollingService` with a configurable interval, timeout, and abort signal, plus `PollStatus`, `PollStatusResult`, `PollingOptions`, `PollingTimeoutError`, and `PollingAbortedError` types (#602)
 - `src/utils/validation/` — `MemoValidationService` validating memo type and 28-byte length, with `MemoValidationOptions`, `MemoValidationResult`, and `MemoTooLongError` (#603)
 - `TokenModule.balanceOfBatch(addresses)` — returns balances in input order with one shared read path, validating every address up front and rejecting batches above 100 as `BATCH_TOO_LARGE` (#622)
