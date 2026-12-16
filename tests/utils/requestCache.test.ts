@@ -23,9 +23,7 @@ describe('RequestCache', () => {
     let fetchCount = 0;
     const fetch = () => {
       fetchCount++;
-      return new Promise<string>((resolve) =>
-        setTimeout(() => resolve(`value-${fetchCount}`), 10),
-      );
+      return new Promise<string>((resolve) => setTimeout(() => resolve(`value-${fetchCount}`), 10));
     };
 
     // First caller starts the request.
@@ -100,9 +98,10 @@ describe('RequestCache', () => {
       if (existing) return existing as Promise<string>;
 
       attempts++;
-      const p = attempts === 1
-        ? Promise.reject(new Error('transient failure'))
-        : Promise.resolve('retried-ok');
+      const p =
+        attempts === 1
+          ? Promise.reject(new Error('transient failure'))
+          : Promise.resolve('retried-ok');
       cache.set('k', p);
       return p;
     };
