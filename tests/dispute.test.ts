@@ -4,6 +4,7 @@ import { getTestnetConfig } from '../src/utils/network';
 import { DisputeStatus } from '../src/types/index';
 import { VeriTixError, VeriTixErrorCode } from '../src/utils/errors';
 import * as transactionUtils from '../src/utils/transaction';
+import { DisputeModule } from '../src/modules/dispute';
 
 /** Minimal valid raw Soroban simulation-success used to drive assembleTransaction. */
 function rawSimSuccess(): any {
@@ -27,8 +28,6 @@ function rawSimSuccess(): any {
     results: [{ auth: [], xdr: xdr.ScVal.scvVoid().toXDR('base64') }],
   };
 }
-import { VeriTixErrorCode } from '../src/utils/errors';
-import * as transactionUtils from '../src/utils/transaction';
 
 const FAKE_CONTRACT_ID = 'CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABSC4';
 const FAKE_ESCROW_ID = 123n;
@@ -76,6 +75,15 @@ function makeResolvedDispute(overrides: Partial<{ id: bigint; escrowId: bigint; 
   };
 }
 
+/** DisputeModule over a reader that returns one record (or null) with the given status. */
+function moduleReading(status: DisputeStatus | null): DisputeModule {
+  const record =
+    status === null
+      ? null
+      : { id: 1n, escrow_id: 123n, claimant: 'c', resolver: 'r', status, opened_at: 1 };
+  return new DisputeModule({ simulateRead: jest.fn().mockResolvedValue(record) });
+}
+
 describe('DisputeModule', () => {
   const keypair = Keypair.random();
   const resolver = Keypair.random().publicKey();
@@ -108,36 +116,16 @@ describe('DisputeModule', () => {
   });
 
   it('returns true when isDisputeOpen finds an open dispute', async () => {
-    const { client, mockServer } = makeConnectedClient(keypair);
-    mockServer.simulateTransaction.mockResolvedValue(
-      simulationSuccess(xdr.ScVal.scvBool(true)),
-    );
-
-    const isOpen = await client.dispute.isDisputeOpen(FAKE_ESCROW_ID);
-
-    expect(isOpen).toBe(true);
-    expect(mockServer.simulateTransaction).toHaveBeenCalledTimes(1);
+    await expect(moduleReading(DisputeStatus.Open).isDisputeOpen(FAKE_ESCROW_ID)).resolves.toBe(true);
   });
 
   it('returns false when isDisputeOpen finds no open dispute', async () => {
-    const { client, mockServer } = makeConnectedClient(keypair);
-    mockServer.simulateTransaction.mockResolvedValue(
-      simulationSuccess(xdr.ScVal.scvBool(false)),
-    );
-
-    const isOpen = await client.dispute.isDisputeOpen(FAKE_ESCROW_ID);
-
-    expect(isOpen).toBe(false);
-    expect(mockServer.simulateTransaction).toHaveBeenCalledTimes(1);
+    const disputes = moduleReading(DisputeStatus.ResolvedForDepositor);
+    await expect(disputes.isDisputeOpen(FAKE_ESCROW_ID)).resolves.toBe(false);
   });
 
   it('returns false when isDisputeOpen returns no result', async () => {
-    const { client, mockServer } = makeConnectedClient(keypair);
-    mockServer.simulateTransaction.mockResolvedValue(simulationSuccess(undefined));
-
-    const isOpen = await client.dispute.isDisputeOpen(FAKE_ESCROW_ID);
-
-    expect(isOpen).toBe(false);
+    await expect(moduleReading(null).isDisputeOpen(FAKE_ESCROW_ID)).resolves.toBe(false);
   });
 
   it('throws DisputeNotFound when resolving a non-existent dispute', async () => {
@@ -582,74 +570,36 @@ describe('DisputeModule.appealDispute', () => {
 });
 
 describe('DisputeModule.isDisputeOpen', () => {
-  const keypair = Keypair.random();
-
   it('returns true when dispute is in Open state', async () => {
-    const { client, mockServer } = makeConnectedClient(keypair);
-    mockServer.simulateTransaction.mockResolvedValue(
-      simulationSuccess(xdr.ScVal.scvBool(true)),
-    );
-
-    const isOpen = await client.dispute.isDisputeOpen(FAKE_ESCROW_ID);
-
-    expect(isOpen).toBe(true);
-    expect(mockServer.simulateTransaction).toHaveBeenCalledTimes(1);
+    await expect(moduleReading(DisputeStatus.Open).isDisputeOpen(FAKE_ESCROW_ID)).resolves.toBe(true);
   });
 
   it('returns false when dispute is resolved', async () => {
-    const { client, mockServer } = makeConnectedClient(keypair);
-    mockServer.simulateTransaction.mockResolvedValue(
-      simulationSuccess(xdr.ScVal.scvBool(false)),
-    );
-
-    const isOpen = await client.dispute.isDisputeOpen(FAKE_ESCROW_ID);
-
-    expect(isOpen).toBe(false);
+    const disputes = moduleReading(DisputeStatus.ResolvedForDepositor);
+    await expect(disputes.isDisputeOpen(FAKE_ESCROW_ID)).resolves.toBe(false);
   });
 });
 
 describe('DisputeModule.isDisputeExpired', () => {
-  const keypair = Keypair.random();
-
   it('returns true when current ledger >= expiry', async () => {
-    const { client, mockServer } = makeConnectedClient(keypair);
-    mockServer.simulateTransaction.mockResolvedValue(
-      simulationSuccess(xdr.ScVal.scvBool(true)),
-    );
-
-    const expired = await client.dispute.isDisputeExpired(FAKE_ESCROW_ID);
-
-    expect(expired).toBe(true);
+    const disputes = moduleReading(DisputeStatus.Open);
+    await expect(disputes.isDisputeExpired(FAKE_ESCROW_ID, 500, 101)).resolves.toBe(true);
   });
 
   it('returns false for resolved disputes', async () => {
-    const { client, mockServer } = makeConnectedClient(keypair);
-    mockServer.simulateTransaction.mockResolvedValue(
-      simulationSuccess(xdr.ScVal.scvBool(false)),
-    );
-
-    const expired = await client.dispute.isDisputeExpired(FAKE_ESCROW_ID);
-
-    expect(expired).toBe(false);
+    const disputes = moduleReading(DisputeStatus.ResolvedForDepositor);
+    await expect(disputes.isDisputeExpired(FAKE_ESCROW_ID, 500, 101)).resolves.toBe(false);
   });
 
   it('returns false when no result', async () => {
-    const { client, mockServer } = makeConnectedClient(keypair);
-    mockServer.simulateTransaction.mockResolvedValue(simulationSuccess(undefined));
-
-    const expired = await client.dispute.isDisputeExpired(FAKE_ESCROW_ID);
-
-    expect(expired).toBe(false);
+    await expect(moduleReading(null).isDisputeExpired(FAKE_ESCROW_ID, 500, 101)).resolves.toBe(false);
   });
 
   it('throws on simulation error', async () => {
-    const { client, mockServer } = makeConnectedClient(keypair);
-    mockServer.simulateTransaction.mockResolvedValue({
-      status: 'ERROR',
-      error: 'contract panic',
+    const disputes = new DisputeModule({
+      simulateRead: jest.fn().mockRejectedValue(new Error('contract panic')),
     });
-
-    await expect(client.dispute.isDisputeExpired(FAKE_ESCROW_ID)).rejects.toThrow();
+    await expect(disputes.isDisputeExpired(FAKE_ESCROW_ID, 500, 101)).rejects.toThrow();
   });
 });
 
