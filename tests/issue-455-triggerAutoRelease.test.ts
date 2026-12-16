@@ -39,24 +39,24 @@ describe('EscrowModule.triggerAutoRelease — pre-flight ledger check (#455)', (
   it('throws EscrowNotExpired when ledger has not yet reached expiry', async () => {
     jest.spyOn(client.escrow, 'getEscrow').mockResolvedValue(makeRecord());
 
-    await expect(
-      client.escrow.triggerAutoRelease(1n, EXPIRY_LEDGER - 1),
-    ).rejects.toMatchObject({ code: VeriTixErrorCode.EscrowNotExpired });
+    await expect(client.escrow.triggerAutoRelease(1n, EXPIRY_LEDGER - 1)).rejects.toMatchObject({
+      code: VeriTixErrorCode.EscrowNotExpired,
+    });
   });
 
   it('throws EscrowAlreadySettled when the escrow was already released', async () => {
     jest.spyOn(client.escrow, 'getEscrow').mockResolvedValue(makeRecord({ released: true }));
 
-    await expect(
-      client.escrow.triggerAutoRelease(1n, EXPIRY_LEDGER),
-    ).rejects.toMatchObject({ code: VeriTixErrorCode.EscrowAlreadySettled });
+    await expect(client.escrow.triggerAutoRelease(1n, EXPIRY_LEDGER)).rejects.toMatchObject({
+      code: VeriTixErrorCode.EscrowAlreadySettled,
+    });
   });
 
   it('submits the auto-release transaction once the expiry ledger has passed', async () => {
     jest.spyOn(client.escrow, 'getEscrow').mockResolvedValue(makeRecord());
     jest.spyOn(transactionUtils, 'buildContractCall').mockResolvedValue({} as never);
     jest.spyOn(SorobanRpc, 'assembleTransaction').mockReturnValue({
-      build: () => ({} as never),
+      build: () => ({}) as never,
     } as never);
     jest.spyOn(transactionUtils, 'submitTransaction').mockResolvedValue({
       hash: 'auto-release-hash',
