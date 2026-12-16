@@ -75,30 +75,34 @@ describe("AdminModule.proposeAdmin()", () => {
 describe("AdminModule.acceptAdmin()", () => {
   it("throws ADMIN_UNAUTHORIZED when no keypair is provided", async () => {
     const { client } = makeAdminClient();
-    await expect(client.admin.acceptAdmin())
+    await expect(client.admin.acceptAdmin(Keypair.random().publicKey()))
       .rejects.toMatchObject({ code: VeriTixErrorCode.AdminUnauthorized });
   });
 
-  it("submits with method 'accept_admin' and empty args", async () => {
+  it("submits with method 'accept_admin' and the new admin", async () => {
     const { client } = makeAdminClient(Keypair.random());
-    await client.admin.acceptAdmin();
+    const newAdmin = Keypair.random().publicKey();
+    await client.admin.acceptAdmin(newAdmin);
     const buildMock = txUtils.buildContractCall as jest.Mock;
     expect(buildMock.mock.calls[0][2]).toBe("accept_admin");
-    expect(buildMock.mock.calls[0][3]).toEqual([]);
+    const args = buildMock.mock.calls[0][3] as xdr.ScVal[];
+    expect(args).toHaveLength(1);
+    expect(scValToString(args[0])).toBe(newAdmin);
   });
 
   it("returns a TransactionResult on success", async () => {
     const { client } = makeAdminClient(Keypair.random());
-    const result = await client.admin.acceptAdmin();
+    const result = await client.admin.acceptAdmin(Keypair.random().publicKey());
     expect(result.successful).toBe(true);
   });
 });
 
 describe("AdminModule.getPendingAdmin()", () => {
-  it("throws READ_ONLY_CLIENT when no keypair is provided", async () => {
-    const { client } = makeAdminClient();
+  it("throws ADMIN_UNAUTHORIZED when the read fails", async () => {
+    const { client, mockServer } = makeAdminClient();
+    mockServer.simulateTransaction.mockRejectedValue(new Error("rpc down"));
     await expect(client.admin.getPendingAdmin())
-      .rejects.toMatchObject({ code: VeriTixErrorCode.ReadOnlyClient });
+      .rejects.toMatchObject({ code: VeriTixErrorCode.AdminUnauthorized });
   });
 
   it("returns null when no proposal is pending", async () => {

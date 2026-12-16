@@ -68,12 +68,21 @@ export class AdminModule {
     return this.invokeAdmin('propose_admin', [newAdmin]);
   }
 
+  /**
+   * @throws {VeriTixError} `AdminUnauthorized` for any failed call, including
+   *   one made from a read-only client.
+   */
   async acceptAdmin(newAdmin: string): Promise<TransactionResult> {
     assertValidAddress(newAdmin, 'newAdmin');
     return this.invokeAdmin('accept_admin', [newAdmin]);
   }
 
-  /** The proposed successor admin, or `null` when no rotation is pending. */
+  /**
+   * The proposed successor admin, or `null` when no rotation is pending. A read,
+   * so it needs no signer.
+   *
+   * @throws {VeriTixError} `AdminUnauthorized` when the read itself fails.
+   */
   async getPendingAdmin(): Promise<string | null> {
     try {
       const raw = await this.client.simulate('get_pending_admin', []);
