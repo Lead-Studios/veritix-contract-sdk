@@ -50,6 +50,7 @@ export function createMockConfig(overrides: Partial<NetworkConfig> = {}): Networ
     network: 'testnet',
     contractId: FAKE_CONTRACT,
     rpcUrl: 'https://soroban-testnet.stellar.org',
+    horizonUrl: 'https://horizon-testnet.stellar.org',
     networkPassphrase: 'Test SDF Network ; September 2015',
     ...overrides,
   };
@@ -137,8 +138,8 @@ export function makeReadOnlyClient(): VeriTixClient {
  */
 export function mockSuccessfulTransaction(server: jest.Mocked<SorobanRpc.Server>): void {
   const s = server as unknown as Record<string, jest.Mock>;
-  s.sendTransaction.mockResolvedValue({ hash: 'mock-hash', status: 'PENDING' });
-  s.getTransaction.mockResolvedValue({
+  s.sendTransaction!.mockResolvedValue({ hash: 'mock-hash', status: 'PENDING' });
+  s.getTransaction!.mockResolvedValue({
     status: 'SUCCESS',
     hash: 'mock-hash',
     ledger: 1000,
@@ -156,7 +157,7 @@ export function mockSimulationResult(
   returnValue: xdr.ScVal,
 ): void {
   const s = server as unknown as Record<string, jest.Mock>;
-  s.simulateTransaction.mockResolvedValue({
+  s.simulateTransaction!.mockResolvedValue({
     result: { retval: returnValue, auth: [] },
     transactionData: {},
     minResourceFee: '100',

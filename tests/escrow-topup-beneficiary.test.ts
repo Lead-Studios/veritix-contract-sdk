@@ -18,6 +18,7 @@ function makeMockClient(keypair?: Keypair) {
     simulateTransaction: jest.fn(),
     sendTransaction: jest.fn(),
     getTransaction: jest.fn(),
+    getAccount: jest.fn(),
     getLatestLedger: jest.fn().mockResolvedValue({ sequence: 100 }),
   };
   // eslint-disable-next-line @typescript-eslint/no-explicit-any

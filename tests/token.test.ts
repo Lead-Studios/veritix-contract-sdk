@@ -248,7 +248,7 @@ describe('TokenModule', () => {
   it('getHolders() returns address array from simulation', async () => {
     const addr1 = Keypair.random().publicKey();
     const addr2 = Keypair.random().publicKey();
-    mockSimulate.mockResolvedValue(simSuccess(nativeToScVal([addr1, addr2], { type: 'string[]' })));
+    mockSimulate.mockResolvedValue(simSuccess(nativeToScVal([addr1, addr2], { type: 'string' })));
     const holders = await client.token.getHolders(0, 2);
     expect(holders).toEqual([addr1, addr2]);
   });
@@ -313,7 +313,7 @@ describe('TokenModule', () => {
 
     it('decodes getHolders string array correctly', async () => {
       const addrs = [Keypair.random().publicKey(), Keypair.random().publicKey()];
-      mockSimulate.mockResolvedValue(simSuccess(nativeToScVal(addrs, { type: 'string[]' })));
+      mockSimulate.mockResolvedValue(simSuccess(nativeToScVal(addrs, { type: 'string' })));
       expect(await client.token.getHolders(0, 2)).toEqual(addrs);
     });
   });
