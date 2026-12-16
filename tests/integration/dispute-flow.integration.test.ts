@@ -14,11 +14,11 @@
  *   npm run test:integration
  */
 
-import { Keypair } from "@stellar/stellar-sdk";
-import { VeriTixClient } from "../../src/client";
-import { getTestnetConfig } from "../../src/utils/network";
-import { DisputeStatus } from "../../src/types/index";
-import { requireEnv } from "../helpers/env";
+import { Keypair } from '@stellar/stellar-sdk';
+import { VeriTixClient } from '../../src/client';
+import { getTestnetConfig } from '../../src/utils/network';
+import { DisputeStatus } from '../../src/types/index';
+import { requireEnv } from '../helpers/env';
 
 // ---------------------------------------------------------------------------
 // Helper — lazy env loading (skips tests when env is missing)
@@ -27,10 +27,10 @@ import { requireEnv } from "../helpers/env";
 function loadEnv() {
   try {
     return {
-      buyerSecret: requireEnv("STELLAR_SECRET_KEY"),
-      resolverSecret: requireEnv("RESOLVER_SECRET_KEY"),
-      organizerSecret: requireEnv("ORGANIZER_SECRET_KEY"),
-      contractId: requireEnv("CONTRACT_ID"),
+      buyerSecret: requireEnv('STELLAR_SECRET_KEY'),
+      resolverSecret: requireEnv('RESOLVER_SECRET_KEY'),
+      organizerSecret: requireEnv('ORGANIZER_SECRET_KEY'),
+      contractId: requireEnv('CONTRACT_ID'),
     };
   } catch {
     return null;
@@ -41,11 +41,11 @@ function loadEnv() {
 // Suite
 // ---------------------------------------------------------------------------
 
-describe("Dispute Flow — integration", () => {
+describe('Dispute Flow — integration', () => {
   const env = loadEnv();
 
   if (!env) {
-    it.skip("skipped — STELLAR_SECRET_KEY / RESOLVER_SECRET_KEY / ORGANIZER_SECRET_KEY / CONTRACT_ID not set", () => {
+    it.skip('skipped — STELLAR_SECRET_KEY / RESOLVER_SECRET_KEY / ORGANIZER_SECRET_KEY / CONTRACT_ID not set', () => {
       /* intentionally empty */
     });
     return;
@@ -75,8 +75,8 @@ describe("Dispute Flow — integration", () => {
   // Step 1: Create escrow (buyer → organizer)
   // ---------------------------------------------------------------------------
 
-  it("step 1: buyer creates an escrow for the organizer", async () => {
-    const latestLedger = await buyerClient["server"].getLatestLedger();
+  it('step 1: buyer creates an escrow for the organizer', async () => {
+    const latestLedger = await buyerClient['server'].getLatestLedger();
     const expiryLedger = latestLedger.sequence + 10_000;
 
     escrowId = await buyerClient.escrow.createTicketEscrow({
@@ -87,7 +87,7 @@ describe("Dispute Flow — integration", () => {
       bufferLedgers: 5_000,
     });
 
-    expect(typeof escrowId).toBe("bigint");
+    expect(typeof escrowId).toBe('bigint');
     expect(escrowId).toBeGreaterThan(0n);
   });
 
@@ -95,11 +95,11 @@ describe("Dispute Flow — integration", () => {
   // Step 2: Open dispute
   // ---------------------------------------------------------------------------
 
-  it("step 2: buyer opens a dispute on the escrow with resolver", async () => {
+  it('step 2: buyer opens a dispute on the escrow with resolver', async () => {
     const result = await buyerClient.dispute.openDispute(
       escrowId,
       resolverKeypair.publicKey(),
-      "ticket not delivered as promised",
+      'ticket not delivered as promised',
     );
 
     expect(result.successful).toBe(true);
@@ -115,7 +115,7 @@ describe("Dispute Flow — integration", () => {
   // Step 3: Confirm dispute is open
   // ---------------------------------------------------------------------------
 
-  it("step 3: isDisputeOpen returns true for the disputed escrow", async () => {
+  it('step 3: isDisputeOpen returns true for the disputed escrow', async () => {
     const isOpen = await buyerClient.dispute.isDisputeOpen(escrowId);
     expect(isOpen).toBe(true);
   });
@@ -124,11 +124,11 @@ describe("Dispute Flow — integration", () => {
   // Step 4: Resolver resolves in favour of depositor (refund to buyer)
   // ---------------------------------------------------------------------------
 
-  it("step 4: resolver resolves the dispute in favour of the depositor (buyer)", async () => {
+  it('step 4: resolver resolves the dispute in favour of the depositor (buyer)', async () => {
     const result = await resolverClient.dispute.resolveDispute(
       disputeId,
       false,
-      "Evidence reviewed — ticket was not delivered",
+      'Evidence reviewed — ticket was not delivered',
     );
 
     expect(result.successful).toBe(true);
@@ -139,7 +139,7 @@ describe("Dispute Flow — integration", () => {
   // Step 5: Confirm buyer received funds (escrow settled)
   // ---------------------------------------------------------------------------
 
-  it("step 5: escrow is settled after dispute resolution", async () => {
+  it('step 5: escrow is settled after dispute resolution', async () => {
     const settled = await buyerClient.escrow.isSettled(escrowId);
     expect(settled).toBe(true);
   });
@@ -148,7 +148,7 @@ describe("Dispute Flow — integration", () => {
   // Step 6: Confirm dispute status is resolved
   // ---------------------------------------------------------------------------
 
-  it("step 6: dispute status reflects the resolution ruling", async () => {
+  it('step 6: dispute status reflects the resolution ruling', async () => {
     const dispute = await buyerClient.dispute.getDispute(disputeId);
     expect(dispute).not.toBeNull();
     expect(dispute!.status).toBe(DisputeStatus.ResolvedForDepositor);
