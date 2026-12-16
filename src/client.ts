@@ -14,6 +14,7 @@ import {
   Keypair,
   nativeToScVal,
   scValToNative,
+  TransactionBuilder,
   xdr,
   rpc,
 } from '@stellar/stellar-sdk';
@@ -95,6 +96,20 @@ export interface ClientEvents {
 }
 
 type ClientListener = (...args: unknown[]) => void;
+
+/** Drops credentials and the query string from a URL, which may carry an API key. */
+function redactUrl(url: string): string {
+  try {
+    const parsed = new URL(url);
+    parsed.username = '';
+    parsed.password = '';
+    parsed.search = '';
+    parsed.hash = '';
+    return parsed.toString();
+  } catch {
+    return url;
+  }
+}
 
 function sleep(ms: number): Promise<void> {
   return new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -195,6 +210,26 @@ export class VeriTixClient implements ContractInvoker {
   /** Whether the client lacks a signer (no keypair configured). */
   isReadOnly(): boolean {
     return !this.keypair;
+  }
+
+  /**
+   * What `JSON.stringify(client)` and loggers see. The signing key is never
+   * serialised: a configured keypair appears as the placeholder
+   * `'[REDACTED_KEYPAIR]'` and a read-only client has no `keypair` field.
+   * Credentials and query strings are stripped from the RPC and Horizon URLs,
+   * since hosted RPC providers often put an API key there. Network, contract
+   * id and passphrase are kept.
+   */
+  toJSON(): Record<string, unknown> {
+    return {
+      config: {
+        ...this.config,
+        rpcUrl: redactUrl(this.config.rpcUrl),
+        horizonUrl: redactUrl(this.config.horizonUrl),
+      },
+      connected: this.connected,
+      ...(this.keypair ? { keypair: '[REDACTED_KEYPAIR]' } : {}),
+    };
   }
 
   /** Marks the client disconnected and emits the `disconnected` event. */
@@ -454,6 +489,60 @@ export class VeriTixClient implements ContractInvoker {
     );
     const { transaction } = await prepareTransaction(this.server as never, tx);
     return submitTransaction(this.server as never, transaction, this.keypair);
+  }
+
+  /**
+   * Submits a transaction that was signed elsewhere (a wallet, a hardware
+   * signer, another service) and waits for it to confirm.
+   *
+   * The XDR is parsed against this client's network passphrase and sent
+   * unchanged; nothing is signed here and no keypair is needed. Confirmation
+   * uses {@link VeriTixClient.watchTransaction}.
+   *
+   * @param signedXdr - Base64 transaction envelope, already signed.
+   * @param options - Polling interval and timeout for the confirmation.
+   * @throws {VeriTixError} `NotConnected` before `connect()`, `InvalidInput`
+   *   for an XDR that is not a transaction envelope for this network,
+   *   `TransactionFailed` when the network rejects it or it fails on-chain,
+   *   and `WatchTimeout` when it is not confirmed in time.
+   */
+  async submitSignedTx(signedXdr: string, options: WatchOptions = {}): Promise<TransactionResult> {
+    this.requireConnected();
+
+    let tx: Transaction;
+    try {
+      tx = TransactionBuilder.fromXDR(signedXdr, this.config.networkPassphrase) as Transaction;
+    } catch (err) {
+      throw new VeriTixError(
+        VeriTixErrorCode.InvalidInput,
+        'submitSignedTx: the XDR is not a valid transaction envelope for this network',
+        err instanceof Error ? err.message : String(err),
+        err,
+      );
+    }
+
+    const server = this.server as
+      | (WatchServer & {
+          sendTransaction?(tx: Transaction): Promise<{ status: string; hash?: string }>;
+        })
+      | null;
+    if (!server?.sendTransaction) {
+      throw new VeriTixError(
+        VeriTixErrorCode.NotConnected,
+        'submitSignedTx: the RPC server does not support sendTransaction',
+      );
+    }
+
+    const response = await server.sendTransaction(tx);
+    if (response.status === 'ERROR') {
+      throw new VeriTixError(
+        VeriTixErrorCode.TransactionFailed,
+        'submitSignedTx: the network rejected the transaction',
+      );
+    }
+
+    const hash = response.hash ?? Buffer.from(tx.hash()).toString('hex');
+    return this.watchTransaction(hash, options);
   }
 
   /**

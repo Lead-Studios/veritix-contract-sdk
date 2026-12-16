@@ -19,6 +19,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - `TokenModule.balanceOfBatch(addresses)` — returns balances in input order with one shared read path, validating every address up front and rejecting batches above 100 as `BATCH_TOO_LARGE` (#622)
 - `TokenModule.isFrozen(address)` — returns the frozen status from the contract, short-circuiting to `false` for non-holder addresses (such as the contract ID) without an RPC call (#625)
 - `VeriTixClientExtended` — `withKeypair(keypair)` deriving a new signing client that shares the config (leaving the original unchanged), plus `canSign()` (#618)
+- `VeriTixClient.toJSON()` — serialisation that redacts the keypair to `'[REDACTED_KEYPAIR]'` (omitted when read-only) and strips credentials and query strings from the RPC and Horizon URLs (#1122)
+- `VeriTixClient.submitSignedTx(signedXdr, options?)` — submits an externally signed transaction envelope against the client's network and waits for confirmation, with typed errors for a malformed envelope, rejection, on-chain failure and timeout (#1121)
 - `TokenModule.name()`, `symbol()`, and `decimals()` — simulated reads decoding to `string`/`string`/`number`, cached through `RequestCache` (#620)
 - `VeriTixClient.watchTransaction(hash, options?)` — polls RPC for transaction confirmation with a configurable interval and timeout (#614)
 - `VeriTixClient.watchEscrow(id, options?)` — async iterator over escrow state changes, completing once the escrow settles and stopping cleanly when the consumer breaks out (#615)
