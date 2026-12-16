@@ -16,7 +16,7 @@ describe('SDK module loads', () => {
   it('exports getTestnetConfig', () => expect(getTestnetConfig).toBeDefined());
 
   it('getTestnetConfig returns a valid config', () => {
-    const cfg = getTestnetConfig('CXXXXXXX...');
+    const cfg = getTestnetConfig('CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABSC4');
     expect(cfg.network).toBe('testnet');
     expect(cfg.rpcUrl).toContain('soroban');
   });

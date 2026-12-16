@@ -73,7 +73,7 @@ describe('EscrowModule.transferBeneficiary()', () => {
   it('throws ReadOnlyClient when no keypair', async () => {
     const { client } = makeMockClient();
     await expect(
-      client.escrow.transferBeneficiary(1n, 'GNEWBENEFICIARY')
+      client.escrow.transferBeneficiary(1n, Keypair.random().publicKey())
     ).rejects.toThrow();
   });
 
@@ -103,7 +103,7 @@ describe('EscrowModule.transferBeneficiary()', () => {
       ledger: 101,
     });
 
-    const result = await client.escrow.transferBeneficiary(2n, 'GNEWBENEFICIARY');
+    const result = await client.escrow.transferBeneficiary(2n, Keypair.random().publicKey());
     expect(result.successful).toBe(true);
     expect(result.hash).toBe('transfer-beneficiary-hash');
   });
