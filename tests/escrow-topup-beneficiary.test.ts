@@ -24,6 +24,7 @@ function makeMockClient(keypair?: Keypair) {
   (client as any).server = mockServer;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   (client as any).connected = true;
+  client.escrow.server = mockServer as any;
   return { client, mockServer };
 }
 
