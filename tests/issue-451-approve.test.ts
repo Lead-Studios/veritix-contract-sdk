@@ -22,7 +22,11 @@ import * as txUtils from '../src/utils/transaction';
 function makeClient(keypair?: Keypair) {
   const client = new VeriTixClient(getTestnetConfig(FAKE_CONTRACT), keypair);
   client.setServer({
-    getAccount: jest.fn().mockResolvedValue({ accountId: () => keypair?.publicKey(), sequenceNumber: () => '0', incrementSequenceNumber: () => {} }),
+    getAccount: jest.fn().mockResolvedValue({
+      accountId: () => keypair?.publicKey(),
+      sequenceNumber: () => '0',
+      incrementSequenceNumber: () => {},
+    }),
   } as any);
   return client;
 }
@@ -32,13 +36,23 @@ beforeEach(() => jest.clearAllMocks());
 describe('TokenModule.approve()', () => {
   it('throws ReadOnlyClient when no keypair', async () => {
     await expect(
-      makeClient().token.approve({ from: OWNER, spender: SPENDER, amount: 1_000n, expirationLedger: 500_000 }),
+      makeClient().token.approve({
+        from: OWNER,
+        spender: SPENDER,
+        amount: 1_000n,
+        expirationLedger: 500_000,
+      }),
     ).rejects.toMatchObject({ code: VeriTixErrorCode.ReadOnlyClient });
   });
 
   it('encodes expirationLedger as a u32 ScVal, not i128', async () => {
     const client = makeClient(Keypair.random());
-    await client.token.approve({ from: OWNER, spender: SPENDER, amount: 2_000n, expirationLedger: 654_321 });
+    await client.token.approve({
+      from: OWNER,
+      spender: SPENDER,
+      amount: 2_000n,
+      expirationLedger: 654_321,
+    });
     const buildMock = txUtils.buildContractCall as jest.Mock;
     const args = buildMock.mock.calls[0][4] as { switch(): { name: string } }[];
     const expirationArg = args[3];
