@@ -153,8 +153,12 @@ export class VeriTixClient implements ContractInvoker {
       { invoke: (m, a) => this.invoke(m, a) },
     );
     this.recurring = new RecurringModule(
-      { simulateRead: (m, a) => this.simulate(m, a) },
-      { invoke: (m, a) => this.invoke(m, a) },
+      {
+        simulateRead: (m, a) => this.simulate(m, a),
+        getCurrentLedger: () => this.getCurrentLedger(),
+      },
+      // The whole transaction result, so `execute()` can return it.
+      { invoke: (m, a) => this.invokeWithResult(m, a) },
     );
     this.admin = new AdminModule({
       simulate: (m, a) => this.simulate(m, a),

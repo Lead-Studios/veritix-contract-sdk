@@ -25,6 +25,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - `VeriTixClient.getCurrentLedger()` with a 5-second ledger cache and `getContractMetadata()` returning token name, symbol, decimals, and contract version (#612)
 - `VeriTixClient.getAccountInfo(address)` — returns `{ address, balance, sequence }`, throwing `ACCOUNT_NOT_FOUND` instead of a zeroed object when the account is missing (#613)
 - `VeriTixClient.healthCheck()` — returns `rpcReachable`, `contractFound`, and `latencyMs`, resolving rather than throwing when the network is down (#607)
+- `RecurringModule.execute(id)` and `RecurringModule.executeAllDue(payer, nowLedger?)` — execute one due charge through `execute_recurring`, or every due schedule of a payer with per-schedule `executed` / `skipped` / `failed` results (#1113, #1114)
 - `VeriTixClient` connection state helpers — `disconnect()`, `isConnected()`, `isReadOnly()`, and `getPublicKey()` returning `null` when no keypair is configured (#608)
 - `.nvmrc` to pin Node.js version to 20 for contributors and README badge (#509)
 - JSDoc `@example` blocks for all read methods in `TokenModule` (#512)
