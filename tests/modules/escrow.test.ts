@@ -9,7 +9,13 @@ import { Keypair, nativeToScVal, xdr } from '@stellar/stellar-sdk';
 const FAKE_CONTRACT = 'CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABSC4';
 
 function simSuccess(retval: xdr.ScVal) {
-  return { result: { retval }, latestLedger: 1, minResourceFee: '100', transactionData: '', events: [] };
+  return {
+    result: { retval },
+    latestLedger: 1,
+    minResourceFee: '100',
+    transactionData: '',
+    events: [],
+  };
 }
 
 describe('EscrowModule', () => {
@@ -32,12 +38,21 @@ describe('EscrowModule', () => {
     it('returns EscrowRecord when simulation returns valid data', async () => {
       const escrowMap = xdr.ScVal.scvMap([
         new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol('id'), val: xdr.ScVal.scvU64(123) }),
-        new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol('depositor'), val: xdr.ScVal.scvString('GDEPOSIT') }),
-        new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol('beneficiary'), val: xdr.ScVal.scvString('GBENEF') }),
+        new xdr.ScMapEntry({
+          key: xdr.ScVal.scvSymbol('depositor'),
+          val: xdr.ScVal.scvString('GDEPOSIT'),
+        }),
+        new xdr.ScMapEntry({
+          key: xdr.ScVal.scvSymbol('beneficiary'),
+          val: xdr.ScVal.scvString('GBENEF'),
+        }),
         new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol('amount'), val: xdr.ScVal.scvI128(1000) }),
         new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol('released'), val: xdr.ScVal.scvBool(false) }),
         new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol('refunded'), val: xdr.ScVal.scvBool(false) }),
-        new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol('expiry_ledger'), val: xdr.ScVal.scvU32(1000) }),
+        new xdr.ScMapEntry({
+          key: xdr.ScVal.scvSymbol('expiry_ledger'),
+          val: xdr.ScVal.scvU32(1000),
+        }),
         new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol('memos'), val: xdr.ScVal.scvVec([]) }),
       ]);
       mockSimulate.mockResolvedValue(simSuccess(escrowMap));
