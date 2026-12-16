@@ -4,7 +4,7 @@
  * All Soroban RPC calls are mocked — no network access required.
  */
 
-import { Account, Keypair, SorobanRpc } from '@stellar/stellar-sdk';
+import { Account, Keypair, rpc } from '@stellar/stellar-sdk';
 
 import { buildContractCall, submitTransaction } from '../../src/utils/transaction';
 import { VeriTixError, VeriTixErrorCode } from '../../src/utils/errors';
@@ -14,7 +14,7 @@ const NETWORK_PASSPHRASE = 'Test SDF Network ; September 2015';
 const keypair = Keypair.random();
 const sourceAccount = new Account(keypair.publicKey(), '100');
 
-function makeMockServer(overrides: Partial<SorobanRpc.Server> = {}): SorobanRpc.Server {
+function makeMockServer(overrides: Partial<rpc.Server> = {}): rpc.Server {
   return {
     simulateTransaction: jest.fn(),
     sendTransaction: jest.fn(),
@@ -22,7 +22,7 @@ function makeMockServer(overrides: Partial<SorobanRpc.Server> = {}): SorobanRpc.
     getAccount: jest.fn(),
     getLatestLedger: jest.fn(),
     ...overrides,
-  } as unknown as SorobanRpc.Server;
+  } as unknown as rpc.Server;
 }
 
 async function buildTx(method: string) {
