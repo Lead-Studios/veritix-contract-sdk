@@ -12,7 +12,13 @@ const FAKE_CONTRACT = 'CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABSC4'
 const FAKE_ADDRESS = Keypair.random().publicKey();
 
 function simSuccess(retval: xdr.ScVal) {
-  return { result: { retval }, latestLedger: 1, minResourceFee: '100', transactionData: '', events: [] };
+  return {
+    result: { retval },
+    latestLedger: 1,
+    minResourceFee: '100',
+    transactionData: '',
+    events: [],
+  };
 }
 
 describe('TokenModule isFrozen/getHolders/totalHolders', () => {
@@ -41,14 +47,18 @@ describe('TokenModule isFrozen/getHolders/totalHolders', () => {
   });
 
   it('getHolders() returns an array of address strings', async () => {
-    mockSimulate.mockResolvedValue(simSuccess(nativeToScVal([FAKE_ADDRESS, FAKE_ADDRESS], { type: 'string[]' })));
+    mockSimulate.mockResolvedValue(
+      simSuccess(nativeToScVal([FAKE_ADDRESS, FAKE_ADDRESS], { type: 'string[]' })),
+    );
     const holders = await client.token.getHolders(0, 2);
     expect(Array.isArray(holders)).toBe(true);
     expect(holders.every((h) => typeof h === 'string')).toBe(true);
   });
 
   it('getHolders() with limit over 100 throws BatchTooLarge', async () => {
-    await expect(client.token.getHolders(0, 101)).rejects.toMatchObject({ code: VeriTixErrorCode.BatchTooLarge });
+    await expect(client.token.getHolders(0, 101)).rejects.toMatchObject({
+      code: VeriTixErrorCode.BatchTooLarge,
+    });
   });
 
   it('totalHolders() returns a bigint value', async () => {
