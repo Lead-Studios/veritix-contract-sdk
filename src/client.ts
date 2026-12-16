@@ -126,7 +126,7 @@ export class VeriTixClient implements ContractInvoker {
     this.config = config;
     this.keypair = keypair;
     const invokeTx = (m: string, a: unknown[]) => this.invoke(m, a) as Promise<TransactionResult>;
-    this.batch = new BatchModule({ invoke: (m, a) => this.invoke(m, a) });
+    this.batch = new BatchModule({ invoke: (m, a) => this.invokeWithResult(m, a) });
     this.pauseControl = new PauseControlModule({
       invoke: invokeTx,
       simulate: (m, a) => this.simulate(m, a),
@@ -158,7 +158,7 @@ export class VeriTixClient implements ContractInvoker {
     );
     this.admin = new AdminModule({
       simulate: (m, a) => this.simulate(m, a),
-      invoke: (m, a) => this.invoke(m, a),
+      invoke: (m, a) => this.invokeWithResult(m, a),
       getPublicKey: () => this.getPublicKey(),
     });
   }
@@ -431,6 +431,12 @@ export class VeriTixClient implements ContractInvoker {
    *   before `connect()`.
    */
   async invoke(method: string, args: unknown[] = []): Promise<unknown> {
+    const result = await this.invokeWithResult(method, args);
+    return result.returnValue;
+  }
+
+  /** Same as {@link invoke}, but resolves to the whole transaction result. */
+  private async invokeWithResult(method: string, args: unknown[]): Promise<TransactionResult> {
     if (!this.keypair) {
       throw new VeriTixError(
         VeriTixErrorCode.ReadOnlyClient,
@@ -447,8 +453,7 @@ export class VeriTixClient implements ContractInvoker {
       this.config.networkPassphrase,
     );
     const { transaction } = await prepareTransaction(this.server as never, tx);
-    const result = await submitTransaction(this.server as never, transaction, this.keypair);
-    return result.returnValue;
+    return submitTransaction(this.server as never, transaction, this.keypair);
   }
 
   /**
