@@ -6,9 +6,9 @@
  * the VeriTix Soroban contract would return for an escrow view call.
  */
 
-import { xdr, nativeToScVal } from "@stellar/stellar-sdk";
-import { Keypair } from "@stellar/stellar-sdk";
-import { bigintToScVal, boolToScVal, stringToScVal } from "../../src/utils/scval";
+import { xdr, nativeToScVal } from '@stellar/stellar-sdk';
+import { Keypair } from '@stellar/stellar-sdk';
+import { bigintToScVal, boolToScVal, stringToScVal } from '../../src/utils/scval';
 
 /**
  * Builds a ScvMap entry (key → val) pair.
@@ -50,26 +50,26 @@ export interface EscrowFixtureParams {
  */
 export function makeEscrowScVal(params: EscrowFixtureParams = {}): xdr.ScVal {
   const {
-    id           = 1n,
-    depositor    = TEST_DEPOSITOR,
-    beneficiary  = TEST_BENEFICIARY,
-    amount       = 1_000_000n,
-    released     = false,
-    refunded     = false,
+    id = 1n,
+    depositor = TEST_DEPOSITOR,
+    beneficiary = TEST_BENEFICIARY,
+    amount = 1_000_000n,
+    released = false,
+    refunded = false,
     expiryLedger = 1_500_000,
-    memos        = ["ticket-ref-001"],
+    memos = ['ticket-ref-001'],
   } = params;
 
   const memosVec = xdr.ScVal.scvVec(memos.map((m) => stringToScVal(m)));
 
   return scvMap([
-    mapEntry("id",           bigintToScVal(id, "u64")),
-    mapEntry("depositor",    stringToScVal(depositor)),
-    mapEntry("beneficiary",  stringToScVal(beneficiary)),
-    mapEntry("amount",       bigintToScVal(amount, "i128")),
-    mapEntry("released",     boolToScVal(released)),
-    mapEntry("refunded",     boolToScVal(refunded)),
-    mapEntry("expiry_ledger", nativeToScVal(expiryLedger, { type: "u32" })),
-    mapEntry("memos",        memosVec),
+    mapEntry('id', bigintToScVal(id, 'u64')),
+    mapEntry('depositor', stringToScVal(depositor)),
+    mapEntry('beneficiary', stringToScVal(beneficiary)),
+    mapEntry('amount', bigintToScVal(amount, 'i128')),
+    mapEntry('released', boolToScVal(released)),
+    mapEntry('refunded', boolToScVal(refunded)),
+    mapEntry('expiry_ledger', nativeToScVal(expiryLedger, { type: 'u32' })),
+    mapEntry('memos', memosVec),
   ]);
 }
