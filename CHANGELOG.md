@@ -23,6 +23,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - `VeriTixClient.watchTransaction(hash, options?)` — polls RPC for transaction confirmation with a configurable interval and timeout (#614)
 - `VeriTixClient.watchEscrow(id, options?)` — async iterator over escrow state changes, completing once the escrow settles and stopping cleanly when the consumer breaks out (#615)
 - `VeriTixClient.getCurrentLedger()` with a 5-second ledger cache and `getContractMetadata()` returning token name, symbol, decimals, and contract version (#612)
+- `EscrowModule.createEscrow(params)` — locks funds for a beneficiary through the contract's `create_escrow`, with pre-flight checks for signer, amount, expiry ledger, beneficiary address and beneficiary-is-depositor, returning the transaction result with `escrowId` (#1105)
+- `EscrowModule.isExpired(id, currentLedger?)` — whether an escrow's expiry ledger has been reached, reading the latest ledger only when none is supplied and throwing `ESCROW_NOT_FOUND` for a missing escrow (#1106)
 - `VeriTixClient.getAccountInfo(address)` — returns `{ address, balance, sequence }`, throwing `ACCOUNT_NOT_FOUND` instead of a zeroed object when the account is missing (#613)
 - `VeriTixClient.healthCheck()` — returns `rpcReachable`, `contractFound`, and `latencyMs`, resolving rather than throwing when the network is down (#607)
 - `VeriTixClient` connection state helpers — `disconnect()`, `isConnected()`, `isReadOnly()`, and `getPublicKey()` returning `null` when no keypair is configured (#608)
