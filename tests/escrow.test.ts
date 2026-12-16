@@ -877,10 +877,10 @@ describe('EscrowModule.triggerAutoRelease', () => {
 
     // Should not throw ReadOnlyClient even without keypair
     const result = await client.escrow.triggerAutoRelease(1n, EXPIRY_LEDGER);
+    expect(result.successful).toBe(true);
   });
 });
 
-    expect(result.successful).toBe(true);
 // escrowBetween tests
 // ---------------------------------------------------------------------------
 
