@@ -32,7 +32,7 @@ describe('EscrowModule.getEscrowsBatch — missing IDs and ordering (#454)', () 
   const client = new VeriTixClient(getTestnetConfig(FAKE_CONTRACT));
 
   it('returns null for a missing ID within the batch', async () => {
-    jest.spyOn(client.escrow, 'getEscrow').mockResolvedValueOnce(null);
+    jest.spyOn(client.escrow as any, 'read').mockResolvedValue([null]);
 
     const results = await client.escrow.getEscrowsBatch([999n]);
 
@@ -42,11 +42,7 @@ describe('EscrowModule.getEscrowsBatch — missing IDs and ordering (#454)', () 
   it('returns [record, null, record] for [1n, 999n, 2n] where 999n is missing', async () => {
     const record1 = makeRecord(1n);
     const record2 = makeRecord(2n);
-    jest
-      .spyOn(client.escrow, 'getEscrow')
-      .mockResolvedValueOnce(record1)
-      .mockResolvedValueOnce(null)
-      .mockResolvedValueOnce(record2);
+    jest.spyOn(client.escrow as any, 'read').mockResolvedValue([record1, null, record2]);
 
     const results = await client.escrow.getEscrowsBatch([1n, 999n, 2n]);
 

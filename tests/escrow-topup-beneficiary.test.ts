@@ -18,12 +18,14 @@ function makeMockClient(keypair?: Keypair) {
     simulateTransaction: jest.fn(),
     sendTransaction: jest.fn(),
     getTransaction: jest.fn(),
+    getAccount: jest.fn(),
     getLatestLedger: jest.fn().mockResolvedValue({ sequence: 100 }),
   };
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   (client as any).server = mockServer;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   (client as any).connected = true;
+  client.escrow.server = mockServer as any;
   return { client, mockServer };
 }
 
@@ -73,7 +75,7 @@ describe('EscrowModule.transferBeneficiary()', () => {
   it('throws ReadOnlyClient when no keypair', async () => {
     const { client } = makeMockClient();
     await expect(
-      client.escrow.transferBeneficiary(1n, 'GNEWBENEFICIARY')
+      client.escrow.transferBeneficiary(1n, Keypair.random().publicKey())
     ).rejects.toThrow();
   });
 
@@ -103,7 +105,7 @@ describe('EscrowModule.transferBeneficiary()', () => {
       ledger: 101,
     });
 
-    const result = await client.escrow.transferBeneficiary(2n, 'GNEWBENEFICIARY');
+    const result = await client.escrow.transferBeneficiary(2n, Keypair.random().publicKey());
     expect(result.successful).toBe(true);
     expect(result.hash).toBe('transfer-beneficiary-hash');
   });
