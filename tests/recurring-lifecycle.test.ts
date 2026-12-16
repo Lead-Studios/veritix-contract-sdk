@@ -82,10 +82,12 @@ describe('Recurring Payment Lifecycle Integration', () => {
   it('throws ReadOnlyClient when no keypair for write operations', async () => {
     const readOnlyClient = new VeriTixClient(getTestnetConfig(FAKE_CONTRACT));
 
-    await expect(readOnlyClient.recurring.setup({
-      payee: payeeAddress,
-      amount: 100_000n,
-      interval: 1000,
-    })).rejects.toThrow();
+    await expect(
+      readOnlyClient.recurring.setup({
+        payee: payeeAddress,
+        amount: 100_000n,
+        interval: 1000,
+      }),
+    ).rejects.toThrow();
   });
 });
