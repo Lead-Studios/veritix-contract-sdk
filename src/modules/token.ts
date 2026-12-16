@@ -328,6 +328,7 @@ export class TokenModule {
    * @throws {VeriTixError} with code `InvalidAmount` when amount <= 0.
    */
   async mint(params: MintParams): Promise<TransactionResult> {
+    this.assertSignerConfigured('write operations');
     assertValidAddress(params.to, 'recipient');
     if (params.amount <= 0n) {
       throw new VeriTixError(
@@ -335,7 +336,6 @@ export class TokenModule {
         'mint: amount must be greater than 0',
       );
     }
-    this.assertSignerConfigured('write operations');
 
     // The contract entrypoint is `mint(admin, to, amount)` (#844): the caller
     // must supply the admin address as the first argument or the host rejects
@@ -362,6 +362,7 @@ export class TokenModule {
    * @throws {VeriTixError} with code `InsufficientBalance` when balance is too low.
    */
   async transfer(params: TransferParams): Promise<TransactionResult> {
+    this.assertSignerConfigured('write operations');
     assertValidAddress(params.from, 'from');
     assertValidAddress(params.to, 'to');
     if (params.amount <= 0n) {
@@ -370,7 +371,6 @@ export class TokenModule {
         'transfer: amount must be greater than 0',
       );
     }
-    this.assertSignerConfigured('write operations');
 
     if (await this.isFrozen(params.from)) {
       throw new VeriTixError(
@@ -421,6 +421,7 @@ export class TokenModule {
    * @throws {VeriTixError} with code `InsufficientBalance` if caller balance is too low.
    */
   async burn(amountOrParams: bigint | BurnParams): Promise<TransactionResult> {
+    this.assertSignerConfigured('write operations');
     const amount =
       typeof amountOrParams === 'object' &&
       amountOrParams !== null &&
@@ -434,7 +435,6 @@ export class TokenModule {
         'burn: amount must be greater than 0',
       );
     }
-    this.assertSignerConfigured('write operations');
 
     const caller = this.keypair ? this.keypair.publicKey() : this.sourceForWrite();
     if (await this.isFrozen(caller)) {
@@ -482,6 +482,7 @@ export class TokenModule {
    * @throws {VeriTixError} with code `ExpiredAllowance` when allowance has expired.
    */
   async burnFrom(from: string, amount: bigint): Promise<TransactionResult> {
+    this.assertSignerConfigured('write operations');
     assertValidAddress(from, 'from');
     if (amount <= 0n) {
       throw new VeriTixError(
@@ -489,7 +490,6 @@ export class TokenModule {
         'burnFrom: amount must be greater than 0',
       );
     }
-    this.assertSignerConfigured('write operations');
 
     const spender = this.keypair ? this.keypair.publicKey() : this.sourceForWrite();
 
@@ -529,6 +529,7 @@ export class TokenModule {
    * @throws {VeriTixError} with code `InvalidAmount` when amount < 0.
    */
   async approve(params: ApproveParams): Promise<TransactionResult> {
+    this.assertSignerConfigured('write operations');
     assertValidAddress(params.from, 'from');
     assertValidAddress(params.spender, 'spender');
     if (params.amount < 0n) {
@@ -537,7 +538,6 @@ export class TokenModule {
         'approve: amount must be greater than or equal to 0',
       );
     }
-    this.assertSignerConfigured('write operations');
 
     return this.writeCall('approve', [
       addressToScVal(params.from),
@@ -555,6 +555,7 @@ export class TokenModule {
    * @param amount - Amount to transfer in stroops.
    */
   async transferFrom(from: string, to: string, amount: bigint): Promise<TransactionResult> {
+    this.assertSignerConfigured('transferFrom');
     assertValidAddress(from, 'from');
     assertValidAddress(to, 'to');
     if (amount <= 0n) {
@@ -563,7 +564,6 @@ export class TokenModule {
         'transferFrom: amount must be greater than 0',
       );
     }
-    this.assertSignerConfigured('transferFrom');
 
     const spender = this.keypair ? this.keypair.publicKey() : this.sourceForWrite();
 
@@ -600,6 +600,7 @@ export class TokenModule {
    * Memo must be <= 64 bytes (UTF-8 encoded).
    */
   async transferWithMemo(to: string, amount: bigint, memo: string): Promise<TransactionResult> {
+    this.assertSignerConfigured('write operations');
     assertValidAddress(to, 'to');
     const memoBytes = utf8ToBytes(memo);
     if (memoBytes.length > 64) {
@@ -608,7 +609,6 @@ export class TokenModule {
         `transferWithMemo: memo must be <= 64 bytes, got ${memoBytes.length}`,
       );
     }
-    this.assertSignerConfigured('write operations');
 
     const caller = this.keypair ? this.keypair.publicKey() : this.sourceForWrite();
     return this.writeCall('transfer_with_memo', [

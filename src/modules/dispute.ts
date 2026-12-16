@@ -63,8 +63,20 @@ export function decodeDisputeRecord(raw: unknown): DisputeRecord {
 export class DisputeModule {
   constructor(
     private readonly reader: DisputeReader,
-    private readonly invoker?: DisputeInvoker
+    private readonly invoker?: DisputeInvoker & { isReadOnly?(): boolean }
   ) {}
+
+  /** Rejects writes from a client without a signer before any argument checks. */
+  private requireSigner(): DisputeInvoker {
+    const invoker = this.requireInvoker();
+    if (this.invoker?.isReadOnly?.()) {
+      throw new VeriTixError(
+        VeriTixErrorCode.ReadOnlyClient,
+        'A Keypair is required to write disputes. Pass it to VeriTixClient.',
+      );
+    }
+    return invoker;
+  }
 
   private requireInvoker(): DisputeInvoker {
     if (!this.invoker) {
@@ -97,8 +109,8 @@ export class DisputeModule {
    * `favorClaimant` boolean, and resolving to nothing. There is no free-form
    * `note` parameter on the contract.
    */
-  resolveDispute(resolver: string, escrowId: bigint, winner: string): Promise<void> {
-    return actions.resolveDispute(this.requireInvoker(), resolver, escrowId, winner);
+  async resolveDispute(resolver: string, escrowId: bigint, winner: string): Promise<void> {
+    return actions.resolveDispute(this.requireSigner(), resolver, escrowId, winner);
   }
 
   /**
@@ -119,8 +131,8 @@ export class DisputeModule {
    * takes no evidence argument and returns nothing, so the previous
    * `DisputeAppeal` parameter is gone.
    */
-  appealDispute(caller: string, escrowId: bigint): Promise<void> {
-    return lifecycle.appealDispute(this.requireInvoker(), caller, escrowId);
+  async appealDispute(caller: string, escrowId: bigint): Promise<void> {
+    return lifecycle.appealDispute(this.requireSigner(), caller, escrowId);
   }
 
   getOpenDisputes(): Promise<DisputeRecord[]> {

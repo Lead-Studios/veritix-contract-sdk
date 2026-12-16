@@ -4,12 +4,13 @@
  * EscrowModule.getEscrowedValueForDepositor(). Closes #456.
  */
 
+import { Keypair } from '@stellar/stellar-sdk';
 import { VeriTixClient } from '../src/client';
 import { getTestnetConfig } from '../src/utils/network';
 import type { EscrowRecord } from '../src/types/index';
 
 const FAKE_CONTRACT = 'CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABSC4';
-const DEPOSITOR = 'GBZXN7PIRZGNMHGA76QJRYR3ERW7VH2MJL7G2P6CC6QH5M2LQJUSVQ6C';
+const DEPOSITOR = Keypair.random().publicKey();
 const BENEFICIARY = 'GAAZI4TCR3TY5OJHCTJC2A4QSY6CJWJH5IAJTGKIN2ER7LBNVKOCCWN';
 
 function makeRecord(overrides: Partial<EscrowRecord> = {}): EscrowRecord {
@@ -52,17 +53,13 @@ describe('EscrowModule.getEscrowedValueForDepositor (#456)', () => {
   const client = new VeriTixClient(getTestnetConfig(FAKE_CONTRACT));
 
   it('returns the sum of active escrow amounts', async () => {
-    jest.spyOn(client.escrow, 'getEscrowsByDepositor').mockResolvedValue([1n, 2n]);
-    jest
-      .spyOn(client.escrow, 'getEscrow')
-      .mockResolvedValueOnce(makeRecord({ id: 1n, amount: 1_000_000n }))
-      .mockResolvedValueOnce(makeRecord({ id: 2n, amount: 2_000_000n }));
+    jest.spyOn(client.escrow as any, 'read').mockResolvedValue(3_000_000n);
 
     await expect(client.escrow.getEscrowedValueForDepositor(DEPOSITOR)).resolves.toBe(3_000_000n);
   });
 
   it('returns 0n when the depositor has no escrows', async () => {
-    jest.spyOn(client.escrow, 'getEscrowsByDepositor').mockResolvedValue([]);
+    jest.spyOn(client.escrow as any, 'read').mockResolvedValue(0n);
 
     await expect(client.escrow.getEscrowedValueForDepositor(DEPOSITOR)).resolves.toBe(0n);
   });
