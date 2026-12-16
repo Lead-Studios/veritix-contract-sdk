@@ -1,4 +1,5 @@
 import { MAX_BATCH_SIZE } from '../utils/constants';
+import { MAX_FREEZE_BATCH_SIZE } from './batch-freeze';
 import { VeriTixError, VeriTixErrorCode } from '../utils/errors';
 
 export { MAX_BATCH_SIZE };
@@ -10,6 +11,11 @@ export interface BatchClient {
 
 export interface BatchMintItem {
   to: string;
+  amount: bigint;
+}
+
+export interface BatchBurnItem {
+  from: string;
   amount: bigint;
 }
 
@@ -48,7 +54,7 @@ export class BatchModule {
     await this.call('mint_batch', items);
   }
 
-  async burnFromBatch(items: BatchMintItem[]): Promise<void> {
+  async burnFromBatch(items: BatchBurnItem[]): Promise<void> {
     await this.call('burn_from_batch', items);
   }
 
@@ -65,6 +71,12 @@ export class BatchModule {
   }
 
   async unfreezeBatch(addresses: string[]): Promise<void> {
+    if (addresses.length > MAX_FREEZE_BATCH_SIZE) {
+      throw new VeriTixError(
+        VeriTixErrorCode.BatchTooLarge,
+        `unfreezeBatch: at most ${MAX_FREEZE_BATCH_SIZE} addresses, got ${addresses.length}`,
+      );
+    }
     await this.call('unfreeze_batch', addresses);
   }
 }
