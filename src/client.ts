@@ -146,6 +146,7 @@ export class VeriTixClient implements ContractInvoker {
         getCurrentLedger: () => this.getCurrentLedger(),
         invoke: (m, a) => this.invoke(m, a),
         isReadOnly: () => this.isReadOnly(),
+        getPublicKey: () => this.getPublicKey(),
       },
     );
     this.splitter = new SplitterModule(

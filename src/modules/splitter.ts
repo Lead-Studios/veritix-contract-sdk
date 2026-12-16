@@ -14,6 +14,7 @@
 import type { SplitRecipient, SplitRecord } from '../types';
 import { VeriTixError, VeriTixErrorCode } from '../utils/errors';
 import * as actions from './splitter-actions';
+import { checkRecipients, type RecipientValidationResult } from './splitter-validation';
 import type { SplitterInvoker, RevenueSharePreviewEntry } from './splitter-actions';
 
 /** Minimal read capability a `SplitterModule` needs — satisfied by `VeriTixClient`. */
@@ -108,6 +109,25 @@ export class SplitterModule {
       );
     }
     return this.invoker;
+  }
+
+  /**
+   * Checks a recipient list locally and reports every problem at once.
+   *
+   * Synchronous and pure: no connection, keypair or RPC call is needed. It
+   * returns `{ valid, errors }` instead of throwing, so a form can list all
+   * issues. Checked: at least one and at most 20 recipients, valid and unique
+   * addresses, whole positive basis-point shares, and a total of exactly
+   * 10 000 bps. `createSplit` runs its own throwing guard before sending.
+   *
+   * @example
+   * const { valid, errors } = client.splitter.validateRecipients([
+   *   { address, shareBps: 6000 },
+   *   { address: other, shareBps: 4000 },
+   * ]);
+   */
+  validateRecipients(recipients: readonly SplitRecipient[]): RecipientValidationResult {
+    return checkRecipients(recipients);
   }
 
   createSplit(sender: string, recipients: SplitRecipient[], totalAmount: bigint): Promise<bigint> {

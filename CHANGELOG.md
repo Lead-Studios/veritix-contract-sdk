@@ -27,6 +27,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - `VeriTixClient.healthCheck()` — returns `rpcReachable`, `contractFound`, and `latencyMs`, resolving rather than throwing when the network is down (#607)
 - `VeriTixClient` connection state helpers — `disconnect()`, `isConnected()`, `isReadOnly()`, and `getPublicKey()` returning `null` when no keypair is configured (#608)
 - `.nvmrc` to pin Node.js version to 20 for contributors and README badge (#509)
+- `SplitterModule.validateRecipients(recipients)` — synchronous, pure check returning `{ valid, errors }` with every problem found (count, addresses, duplicates, share sizes, 10 000 bps total) (#1110)
+- `DisputeModule.openDispute(escrowId, resolver, evidence?)` — validates the resolver, the 128-byte UTF-8 evidence limit and that the resolver is not the claimant before raising the dispute as the client's signer (#1109)
 - JSDoc `@example` blocks for all read methods in `TokenModule` (#512)
 - JSDoc `@example` blocks for all read methods in `EscrowModule` (#513)
 - JSDoc `@example` blocks and lifecycle methods in `RecurringModule` (#515)
