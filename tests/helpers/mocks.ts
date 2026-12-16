@@ -60,9 +60,7 @@ export function createMockConfig(overrides: Partial<NetworkConfig> = {}): Networ
  * so tests never hit the real RPC.
  * Pass `overrides` to change the mock server methods.
  */
-export function createMockClient(
-  overrides: Record<string, jest.Mock> = {},
-): VeriTixClient {
+export function createMockClient(overrides: Record<string, jest.Mock> = {}): VeriTixClient {
   const config = createMockConfig();
   const client = new VeriTixClient(config);
   const mockServer = createMockServer(overrides);
