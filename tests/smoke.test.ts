@@ -7,12 +7,7 @@
  * actually there, so a bad barrel is caught by CI instead of by consumers.
  */
 
-import {
-  VeriTixClient,
-  VeriTixError,
-  VeriTixErrorCode,
-  getTestnetConfig,
-} from '../src/index';
+import { VeriTixClient, VeriTixError, VeriTixErrorCode, getTestnetConfig } from '../src/index';
 
 describe('SDK module loads', () => {
   it('exports VeriTixClient', () => expect(VeriTixClient).toBeDefined());

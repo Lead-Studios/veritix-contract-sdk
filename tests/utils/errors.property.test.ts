@@ -40,9 +40,9 @@ describe('parseSorobanError property tests', () => {
 
   it('parses all known error codes correctly', () => {
     const errorMap: Record<string, VeriTixErrorCode> = {
-      'HostError': VeriTixErrorCode.HostError,
-      'TrappedVmError': VeriTixErrorCode.TrappedVmError,
-      'InvalidInput': VeriTixErrorCode.InvalidInput,
+      HostError: VeriTixErrorCode.HostError,
+      TrappedVmError: VeriTixErrorCode.TrappedVmError,
+      InvalidInput: VeriTixErrorCode.InvalidInput,
     };
 
     for (const [panic, code] of Object.entries(errorMap)) {

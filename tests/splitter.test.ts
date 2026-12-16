@@ -75,16 +75,16 @@ describe('SplitterModule.validateRecipients', () => {
     expect(result.errors).toEqual([]);
   });
 
-  it("errors array contains a message for each violation", () => {
+  it('errors array contains a message for each violation', () => {
     const result = client.splitter.validateRecipients([
-      { address: "GA1...", shareBps: 0 },    // zero BPS
-      { address: "GA2...", shareBps: 5000 }, // duplicate address
-      { address: "GA2...", shareBps: 5000 }, // duplicate address
+      { address: 'GA1...', shareBps: 0 }, // zero BPS
+      { address: 'GA2...', shareBps: 5000 }, // duplicate address
+      { address: 'GA2...', shareBps: 5000 }, // duplicate address
     ]);
     expect(result.valid).toBe(false);
     expect(result.errors.length).toBeGreaterThanOrEqual(2);
-    expect(result.errors.some(e => e.toLowerCase().includes("zero"))).toBe(true);
-    expect(result.errors.some(e => e.toLowerCase().includes("duplicate"))).toBe(true);
+    expect(result.errors.some((e) => e.toLowerCase().includes('zero'))).toBe(true);
+    expect(result.errors.some((e) => e.toLowerCase().includes('duplicate'))).toBe(true);
   });
 });
 
@@ -194,7 +194,10 @@ describe('SplitterModule.getSplitterStats', () => {
     const { client, mockServer } = makeMockClient();
     const mapVal = xdr.ScVal.scvMap([
       new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol('total_splits'), val: xdr.ScVal.scvU32(25) }),
-      new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol('distributed_count'), val: xdr.ScVal.scvU32(20) }),
+      new xdr.ScMapEntry({
+        key: xdr.ScVal.scvSymbol('distributed_count'),
+        val: xdr.ScVal.scvU32(20),
+      }),
       new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol('cancelled_count'), val: xdr.ScVal.scvU32(3) }),
       new xdr.ScMapEntry({
         key: xdr.ScVal.scvSymbol('total_distributed_value'),
@@ -220,7 +223,10 @@ describe('SplitterModule.getSplitterStats', () => {
     const { client, mockServer } = makeMockClient();
     const mapVal = xdr.ScVal.scvMap([
       new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol('total_splits'), val: xdr.ScVal.scvU32(7) }),
-      new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol('distributed_count'), val: xdr.ScVal.scvU32(5) }),
+      new xdr.ScMapEntry({
+        key: xdr.ScVal.scvSymbol('distributed_count'),
+        val: xdr.ScVal.scvU32(5),
+      }),
       new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol('cancelled_count'), val: xdr.ScVal.scvU32(1) }),
       new xdr.ScMapEntry({
         key: xdr.ScVal.scvSymbol('total_distributed_value'),
