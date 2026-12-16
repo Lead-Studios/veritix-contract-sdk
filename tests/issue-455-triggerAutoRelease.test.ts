@@ -4,7 +4,7 @@
  * Closes #455.
  */
 
-import { SorobanRpc, xdr } from '@stellar/stellar-sdk';
+import { Keypair, SorobanRpc, xdr } from '@stellar/stellar-sdk';
 import { VeriTixClient } from '../src/client';
 import { getTestnetConfig } from '../src/utils/network';
 import { VeriTixErrorCode } from '../src/utils/errors';
@@ -34,7 +34,12 @@ afterEach(() => {
 });
 
 describe('EscrowModule.triggerAutoRelease — pre-flight ledger check (#455)', () => {
-  const client = new VeriTixClient(getTestnetConfig(FAKE_CONTRACT));
+  const client = new VeriTixClient(getTestnetConfig(FAKE_CONTRACT), Keypair.random());
+  client.escrow.server = {
+    simulateTransaction: jest.fn(),
+    sendTransaction: jest.fn(),
+    getTransaction: jest.fn(),
+  } as any;
 
   it('throws EscrowNotExpired when ledger has not yet reached expiry', async () => {
     jest.spyOn(client.escrow, 'getEscrow').mockResolvedValue(makeRecord());
@@ -58,6 +63,9 @@ describe('EscrowModule.triggerAutoRelease — pre-flight ledger check (#455)', (
     jest.spyOn(SorobanRpc, 'assembleTransaction').mockReturnValue({
       build: () => ({}) as never,
     } as never);
+    jest
+      .spyOn(transactionUtils, 'simulateTransaction')
+      .mockResolvedValue({ transaction: {}, simulatedFee: '100' } as never);
     jest.spyOn(transactionUtils, 'submitTransaction').mockResolvedValue({
       hash: 'auto-release-hash',
       ledger: EXPIRY_LEDGER,
@@ -69,7 +77,6 @@ describe('EscrowModule.triggerAutoRelease — pre-flight ledger check (#455)', (
     expect(result).toMatchObject({ hash: 'auto-release-hash', successful: true });
     // #839: the invoked method must be the contract's `trigger_auto_release`.
     expect(transactionUtils.buildContractCall).toHaveBeenCalledWith(
-      expect.anything(),
       expect.anything(),
       FAKE_CONTRACT,
       'trigger_auto_release',
