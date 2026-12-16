@@ -15,7 +15,11 @@ jest.mock('../src/utils/transaction', () => {
     ...actual,
     buildContractCall: jest.fn().mockResolvedValue({}),
     simulateTransaction: jest.fn().mockResolvedValue({ transaction: {}, simulatedFee: '100' }),
-    submitTransaction: jest.fn().mockResolvedValue({ hash: 'mint-hash', ledger: 1, successful: true }),
+    submitTransaction: jest.fn().mockResolvedValue({
+      hash: 'mint-hash',
+      ledger: 1,
+      successful: true,
+    }),
   };
 });
 

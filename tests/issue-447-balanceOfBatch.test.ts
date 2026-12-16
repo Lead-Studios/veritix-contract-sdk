@@ -12,7 +12,13 @@ const ADDR_A = Keypair.random().publicKey();
 const ADDR_B = Keypair.random().publicKey();
 
 function simSuccess(retval: ReturnType<typeof nativeToScVal>) {
-  return { result: { retval }, latestLedger: 1, minResourceFee: '100', transactionData: '', events: [] };
+  return {
+    result: { retval },
+    latestLedger: 1,
+    minResourceFee: '100',
+    transactionData: '',
+    events: [],
+  };
 }
 
 describe('TokenModule.balanceOfBatch()', () => {
