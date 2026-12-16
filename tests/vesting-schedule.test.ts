@@ -39,7 +39,7 @@ describe('TokenModule.vestingSchedule', () => {
           totalAmount: 1_000_000n,
           startLedger: 100,
           endLedger: 200,
-        })
+        }),
       ).rejects.toThrow();
     });
 
