@@ -26,13 +26,7 @@ function makeMockServer(overrides: Partial<SorobanRpc.Server> = {}): SorobanRpc.
 }
 
 async function buildTx(method: string) {
-  return buildContractCall(
-    sourceAccount,
-    FAKE_CONTRACT_ID,
-    method,
-    [],
-    NETWORK_PASSPHRASE,
-  );
+  return buildContractCall(sourceAccount, FAKE_CONTRACT_ID, method, [], NETWORK_PASSPHRASE);
 }
 
 afterEach(() => {
@@ -48,9 +42,11 @@ describe('submitTransaction', () => {
     const tx = await buildTx('create_escrow');
     const hash = Buffer.from(tx.hash()).toString('hex');
 
-    const getTransaction = jest
-      .fn()
-      .mockResolvedValue({ status: 'FAILED', ledger: 42, resultXdr: null });
+    const getTransaction = jest.fn().mockResolvedValue({
+      status: 'FAILED',
+      ledger: 42,
+      resultXdr: null,
+    });
     const server = makeMockServer({
       sendTransaction: jest.fn().mockResolvedValue({ status: 'PENDING', hash }),
       getTransaction,
@@ -89,18 +85,16 @@ describe('submitTransaction', () => {
       getTransaction: jest.fn().mockResolvedValue({ status: 'NOT_FOUND' }),
     });
 
-    await expect(
-      submitTransaction(server, tx, keypair, { maxPollAttempts: 2 }),
-    ).rejects.toThrow(/TIMEOUT/i);
+    await expect(submitTransaction(server, tx, keypair, { maxPollAttempts: 2 })).rejects.toThrow(
+      /TIMEOUT/i,
+    );
     expect(server.getTransaction).toHaveBeenCalledTimes(2);
   });
 
   it('throws UnexpectedTransactionHash when the RPC returns a different hash', async () => {
     const tx = await buildTx('create_escrow');
     const server = makeMockServer({
-      sendTransaction: jest
-        .fn()
-        .mockResolvedValue({ status: 'PENDING', hash: '0'.repeat(64) }),
+      sendTransaction: jest.fn().mockResolvedValue({ status: 'PENDING', hash: '0'.repeat(64) }),
     });
 
     await expect(submitTransaction(server, tx, keypair)).rejects.toMatchObject({
