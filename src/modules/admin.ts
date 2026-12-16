@@ -92,6 +92,49 @@ export class AdminModule {
     }
   }
 
+  /**
+   * The configured signer's address, which the contract's admin-only
+   * entrypoints take as their first argument.
+   *
+   * @throws {VeriTixError} `AdminUnauthorized` on a read-only client.
+   */
+  private requireSigner(action: string): string {
+    const signer = this.client.getPublicKey?.() ?? null;
+    if (!signer) {
+      throw new VeriTixError(
+        VeriTixErrorCode.AdminUnauthorized,
+        `AdminModule.${action}: a signing keypair is required`,
+      );
+    }
+    return signer;
+  }
+
+  /**
+   * Turns the transfer whitelist on. Admin-only: calls the contract's
+   * `enable_whitelist(admin_addr)` as the client's signer. While it is on,
+   * only whitelisted addresses can receive tokens; add them with
+   * {@link AdminModule.whitelistAddress}.
+   *
+   * @throws {VeriTixError} `AdminUnauthorized` on a read-only client or when
+   *   the contract rejects the caller.
+   */
+  async enableWhitelist(): Promise<TransactionResult> {
+    return this.invokeAdmin('enable_whitelist', [this.requireSigner('enableWhitelist')]);
+  }
+
+  /**
+   * Adds `address` to the transfer whitelist. Admin-only: calls the contract's
+   * `add_to_whitelist(admin_addr, account)` as the client's signer.
+   *
+   * @throws {VeriTixError} `InvalidAddress` for a malformed `address`, and
+   *   `AdminUnauthorized` on a read-only client or when the contract rejects
+   *   the caller.
+   */
+  async whitelistAddress(address: string): Promise<TransactionResult> {
+    assertValidAddress(address, 'address');
+    return this.invokeAdmin('add_to_whitelist', [this.requireSigner('whitelistAddress'), address]);
+  }
+
   async freeze(address: string): Promise<TransactionResult> {
     assertValidAddress(address, 'address');
     return this.invokeAdmin('freeze', [address]);
