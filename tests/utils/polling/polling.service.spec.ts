@@ -18,6 +18,8 @@ describe('PollingService', () => {
   });
 
   it('should throw immediately for a FAILED hash', async () => {
-    await expect(service.checkStatus('failed_hash')).rejects.toThrow('Transaction failed immediately');
+    await expect(service.checkStatus('failed_hash')).rejects.toThrow(
+      'Transaction failed immediately',
+    );
   });
 });
