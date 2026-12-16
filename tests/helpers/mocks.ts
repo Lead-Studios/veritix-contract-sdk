@@ -3,11 +3,11 @@
  * Reusable factory helpers for unit tests — issue #140.
  *
  * Centralises mock creation so individual test files don't each have to
- * wire up a `SorobanRpc.Server`, `NetworkConfig`, and `VeriTixClient`.
+ * wire up a `rpc.Server`, `NetworkConfig`, and `VeriTixClient`.
  */
 
 import { Keypair, xdr } from '@stellar/stellar-sdk';
-import type { SorobanRpc } from '@stellar/stellar-sdk';
+import type { rpc } from '@stellar/stellar-sdk';
 import type { NetworkConfig } from '../../src/types/index';
 import { VeriTixClient } from '../../src/client';
 
@@ -28,7 +28,7 @@ const TEST_SECRET = 'SADQOBYHA4DQOBYHA4DQOBYHA4DQOBYHA4DQOBYHA4DQOBYHA4DQP54X';
 // ---------------------------------------------------------------------------
 
 /**
- * Returns a jest-mocked `SorobanRpc.Server` with sensible defaults.
+ * Returns a jest-mocked `rpc.Server` with sensible defaults.
  * Pass `overrides` to change specific method implementations.
  */
 export function createMockServer(overrides: Record<string, jest.Mock> = {}): jest.Mocked<any> {
@@ -89,7 +89,7 @@ export function createMockKeypair(): Keypair {
 // ---------------------------------------------------------------------------
 
 /**
- * Returns a jest-mocked `SorobanRpc.Server`.
+ * Returns a jest-mocked `rpc.Server`.
  *
  * Defaults are the happy path: a ledger at sequence 1000, an empty simulation
  * result, and a transaction that is accepted and confirmed. Override any
@@ -97,8 +97,8 @@ export function createMockKeypair(): Keypair {
  */
 export function makeMockServer(
   overrides: Record<string, jest.Mock> = {},
-): jest.Mocked<SorobanRpc.Server> {
-  return createMockServer(overrides) as unknown as jest.Mocked<SorobanRpc.Server>;
+): jest.Mocked<rpc.Server> {
+  return createMockServer(overrides) as unknown as jest.Mocked<rpc.Server>;
 }
 
 /**
@@ -135,7 +135,7 @@ export function makeReadOnlyClient(): VeriTixClient {
  * Points a mock server at a transaction that is accepted (`PENDING`) and then
  * confirmed (`SUCCESS`) on the next poll.
  */
-export function mockSuccessfulTransaction(server: jest.Mocked<SorobanRpc.Server>): void {
+export function mockSuccessfulTransaction(server: jest.Mocked<rpc.Server>): void {
   const s = server as unknown as Record<string, jest.Mock>;
   s.sendTransaction.mockResolvedValue({ hash: 'mock-hash', status: 'PENDING' });
   s.getTransaction.mockResolvedValue({
@@ -148,11 +148,11 @@ export function mockSuccessfulTransaction(server: jest.Mocked<SorobanRpc.Server>
 
 /**
  * Points a mock server's `simulateTransaction` at a specific return value,
- * shaped the way `SorobanRpc.Api.SimulateTransactionSuccessResponse` is read
+ * shaped the way `rpc.Api.SimulateTransactionSuccessResponse` is read
  * by the SDK's transaction helpers.
  */
 export function mockSimulationResult(
-  server: jest.Mocked<SorobanRpc.Server>,
+  server: jest.Mocked<rpc.Server>,
   returnValue: xdr.ScVal,
 ): void {
   const s = server as unknown as Record<string, jest.Mock>;
@@ -168,7 +168,7 @@ export function mockSimulationResult(
  * Injects a mock server into a client and marks it connected.
  * Mirrors the field-injection pattern used across the existing test files.
  */
-function attachMockServer(client: VeriTixClient, server: jest.Mocked<SorobanRpc.Server>): void {
+function attachMockServer(client: VeriTixClient, server: jest.Mocked<rpc.Server>): void {
   /* eslint-disable @typescript-eslint/no-explicit-any */
   client.setServer(server as any);
   (client as any).connected = true;
