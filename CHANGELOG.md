@@ -26,6 +26,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - `VeriTixClient.getAccountInfo(address)` — returns `{ address, balance, sequence }`, throwing `ACCOUNT_NOT_FOUND` instead of a zeroed object when the account is missing (#613)
 - `VeriTixClient.healthCheck()` — returns `rpcReachable`, `contractFound`, and `latencyMs`, resolving rather than throwing when the network is down (#607)
 - `VeriTixClient` connection state helpers — `disconnect()`, `isConnected()`, `isReadOnly()`, and `getPublicKey()` returning `null` when no keypair is configured (#608)
+- `VeriTixClient.fromEnvironment(env?)` — builds a client from `VERITIX_CONTRACT_ID`, `STELLAR_NETWORK`, `VERITIX_SECRET_KEY` and the optional RPC/passphrase overrides, with typed errors that name the variable and never echo the secret key (#1119)
+- `VeriTixClient.setServer(server)` — injects an RPC server shared with the token and escrow modules and marks the client connected (#1118)
 - `.nvmrc` to pin Node.js version to 20 for contributors and README badge (#509)
 - JSDoc `@example` blocks for all read methods in `TokenModule` (#512)
 - JSDoc `@example` blocks for all read methods in `EscrowModule` (#513)
