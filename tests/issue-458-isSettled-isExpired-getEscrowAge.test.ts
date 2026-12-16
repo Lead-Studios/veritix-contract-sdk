@@ -25,8 +25,14 @@ function makeConnectedClient(currentLedger = 100) {
 }
 
 const record = (overrides = {}) => ({
-  id: ESCROW_ID, depositor: FAKE_ADDRESS, beneficiary: FAKE_ADDRESS,
-  amount: 1_000_000n, released: false, refunded: false, expiryLedger: 1_000_000, memos: [],
+  id: ESCROW_ID,
+  depositor: FAKE_ADDRESS,
+  beneficiary: FAKE_ADDRESS,
+  amount: 1_000_000n,
+  released: false,
+  refunded: false,
+  expiryLedger: 1_000_000,
+  memos: [],
   ...overrides,
 });
 
