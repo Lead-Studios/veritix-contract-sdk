@@ -48,7 +48,7 @@ describe('TokenModule isFrozen/getHolders/totalHolders', () => {
 
   it('getHolders() returns an array of address strings', async () => {
     mockSimulate.mockResolvedValue(
-      simSuccess(nativeToScVal([FAKE_ADDRESS, FAKE_ADDRESS], { type: 'string[]' })),
+      simSuccess(nativeToScVal([FAKE_ADDRESS, FAKE_ADDRESS], { type: 'string' })),
     );
     const holders = await client.token.getHolders(0, 2);
     expect(Array.isArray(holders)).toBe(true);

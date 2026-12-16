@@ -16,35 +16,47 @@ import {
 } from '../../src/utils/scval';
 import { VeriTixError, VeriTixErrorCode } from '../../src/utils/errors';
 
+// stellar-sdk 17 exposes `.type` and plain properties; older releases use
+// `.switch()` and accessor methods. CI runs both.
+function armName(val: xdr.ScVal): string {
+  const v = val as any;
+  return typeof v.switch === 'function' ? v.switch().name : v.type;
+}
+
+function boolValue(val: xdr.ScVal): boolean {
+  const v = val as any;
+  return typeof v.b === 'function' ? v.b() : v.b;
+}
+
 describe('addressToScVal', () => {
   it('returns scvAddress for G address', () => {
-    expect(addressToScVal(Keypair.random().publicKey()).switch().name).toBe('scvAddress');
+    expect(armName(addressToScVal(Keypair.random().publicKey()))).toBe('scvAddress');
   });
   it('throws for invalid address', () => {
     expect(() => addressToScVal('bad')).toThrow();
   });
   it('accepts random keypair', () => {
-    expect(addressToScVal(Keypair.random().publicKey()).switch().name).toBe('scvAddress');
+    expect(armName(addressToScVal(Keypair.random().publicKey()))).toBe('scvAddress');
   });
 });
 
 describe('bigintToScVal i128', () => {
   it('encodes 0n', () => {
-    expect(bigintToScVal(0n, 'i128').switch().name).toBe('scvI128');
+    expect(armName(bigintToScVal(0n, 'i128'))).toBe('scvI128');
   });
   it('encodes positive', () => {
-    expect(bigintToScVal(1_000_000n, 'i128').switch().name).toBe('scvI128');
+    expect(armName(bigintToScVal(1_000_000n, 'i128'))).toBe('scvI128');
   });
   it('encodes negative', () => {
-    expect(bigintToScVal(-42n, 'i128').switch().name).toBe('scvI128');
+    expect(armName(bigintToScVal(-42n, 'i128'))).toBe('scvI128');
   });
   it('encodes MAX_I128', () => {
-    expect(bigintToScVal(170141183460469231731687303715884105727n, 'i128').switch().name).toBe(
+    expect(armName(bigintToScVal(170141183460469231731687303715884105727n, 'i128'))).toBe(
       'scvI128',
     );
   });
   it('encodes MIN_I128', () => {
-    expect(bigintToScVal(-170141183460469231731687303715884105728n, 'i128').switch().name).toBe(
+    expect(armName(bigintToScVal(-170141183460469231731687303715884105728n, 'i128'))).toBe(
       'scvI128',
     );
   });
@@ -52,22 +64,22 @@ describe('bigintToScVal i128', () => {
 
 describe('bigintToScVal u64', () => {
   it('encodes 0n', () => {
-    expect(bigintToScVal(0n, 'u64').switch().name).toBe('scvU64');
+    expect(armName(bigintToScVal(0n, 'u64'))).toBe('scvU64');
   });
   it('encodes positive', () => {
-    expect(bigintToScVal(9_999_999n, 'u64').switch().name).toBe('scvU64');
+    expect(armName(bigintToScVal(9_999_999n, 'u64'))).toBe('scvU64');
   });
   it('encodes u64 max', () => {
-    expect(bigintToScVal(18446744073709551615n, 'u64').switch().name).toBe('scvU64');
+    expect(armName(bigintToScVal(18446744073709551615n, 'u64'))).toBe('scvU64');
   });
 });
 
 describe('bigintToScVal u32', () => {
   it('encodes 0n', () => {
-    expect(bigintToScVal(0n, 'u32').switch().name).toBe('scvU32');
+    expect(armName(bigintToScVal(0n, 'u32'))).toBe('scvU32');
   });
   it('encodes 2**32 - 1 (u32 max)', () => {
-    expect(bigintToScVal(4294967295n, 'u32').switch().name).toBe('scvU32');
+    expect(armName(bigintToScVal(4294967295n, 'u32'))).toBe('scvU32');
   });
   it('round-trips 2**32 - 1', () => {
     expect(scValToNumber(bigintToScVal(4294967295n, 'u32'))).toBe(4294967295);
@@ -87,23 +99,23 @@ describe('bigintToScVal u32', () => {
 
 describe('stringToScVal', () => {
   it('returns scvString', () => {
-    expect(stringToScVal('hello').switch().name).toBe('scvString');
+    expect(armName(stringToScVal('hello'))).toBe('scvString');
   });
   it('encodes empty string', () => {
-    expect(stringToScVal('').switch().name).toBe('scvString');
+    expect(armName(stringToScVal(''))).toBe('scvString');
   });
 });
 
 describe('boolToScVal', () => {
   it('encodes true', () => {
     const v = boolToScVal(true);
-    expect(v.switch().name).toBe('scvBool');
-    expect(v.b()).toBe(true);
+    expect(armName(v)).toBe('scvBool');
+    expect(boolValue(v)).toBe(true);
   });
   it('encodes false', () => {
     const v = boolToScVal(false);
-    expect(v.switch().name).toBe('scvBool');
-    expect(v.b()).toBe(false);
+    expect(armName(v)).toBe('scvBool');
+    expect(boolValue(v)).toBe(false);
   });
 });
 

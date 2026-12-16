@@ -3,7 +3,7 @@
  * Unit tests for {@link EscrowModule}.
  */
 
-import { Keypair, SorobanRpc, nativeToScVal, xdr } from '@stellar/stellar-sdk';
+import { Keypair, rpc, nativeToScVal, xdr } from '@stellar/stellar-sdk';
 import { VeriTixClient } from '../src/client';
 import { getTestnetConfig } from '../src/utils/network';
 import { parseSorobanError, VeriTixError, VeriTixErrorCode } from '../src/utils/errors';
@@ -252,7 +252,7 @@ describe('EscrowModule (stubs)', () => {
     const fakeAssembledTx = { id: 'assembled' } as never;
 
     jest.spyOn(transactionUtils, 'buildContractCall').mockResolvedValue(fakeTx);
-    jest.spyOn(SorobanRpc, 'assembleTransaction').mockReturnValue({
+    jest.spyOn(rpc, 'assembleTransaction').mockReturnValue({
       build: () => fakeAssembledTx,
     } as never);
     jest.spyOn(transactionUtils, 'submitTransaction').mockResolvedValue({
@@ -436,7 +436,7 @@ describe('EscrowModule.transferBeneficiary', () => {
       amount: 1_000_000n, released: false, refunded: false, expiryLedger: 1_005_000, memos: [],
     });
     jest.spyOn(transactionUtils, 'buildContractCall').mockResolvedValue(fakeTx);
-    jest.spyOn(SorobanRpc, 'assembleTransaction').mockReturnValue({
+    jest.spyOn(rpc, 'assembleTransaction').mockReturnValue({
       build: () => fakeAssembledTx,
     } as never);
     jest.spyOn(transactionUtils, 'submitTransaction').mockResolvedValue({
@@ -844,7 +844,7 @@ describe('EscrowModule.triggerAutoRelease', () => {
       amount: 1_000_000n, released: false, refunded: false, expiryLedger: EXPIRY_LEDGER, memos: [],
     });
     jest.spyOn(transactionUtils, 'buildContractCall').mockResolvedValue(fakeTx);
-    jest.spyOn(SorobanRpc, 'assembleTransaction').mockReturnValue({
+    jest.spyOn(rpc, 'assembleTransaction').mockReturnValue({
       build: () => fakeAssembledTx,
     } as never);
     jest.spyOn(transactionUtils, 'submitTransaction').mockResolvedValue({
@@ -865,7 +865,7 @@ describe('EscrowModule.triggerAutoRelease', () => {
       amount: 1_000_000n, released: false, refunded: false, expiryLedger: EXPIRY_LEDGER, memos: [],
     });
     jest.spyOn(transactionUtils, 'buildContractCall').mockResolvedValue({} as never);
-    jest.spyOn(SorobanRpc, 'assembleTransaction').mockReturnValue({
+    jest.spyOn(rpc, 'assembleTransaction').mockReturnValue({
       build: () => ({} as never),
     } as never);
     jest.spyOn(transactionUtils, 'submitTransaction').mockResolvedValue({
@@ -877,10 +877,10 @@ describe('EscrowModule.triggerAutoRelease', () => {
 
     // Should not throw ReadOnlyClient even without keypair
     const result = await client.escrow.triggerAutoRelease(1n, EXPIRY_LEDGER);
+    expect(result.successful).toBe(true);
   });
 });
 
-    expect(result.successful).toBe(true);
 // escrowBetween tests
 // ---------------------------------------------------------------------------
 
@@ -1121,7 +1121,7 @@ describe('EscrowModule.settleEvent', () => {
     });
     jest.spyOn(transactionUtils, 'buildContractCall').mockResolvedValue(fakeTx);
     jest
-      .spyOn(SorobanRpc, 'assembleTransaction')
+      .spyOn(rpc, 'assembleTransaction')
       .mockReturnValue({ build: () => fakeAssembledTx } as never);
     jest.spyOn(transactionUtils, 'submitTransaction').mockResolvedValue({
       hash: 'release-hash',
@@ -1175,7 +1175,7 @@ describe('EscrowModule.settleEvent', () => {
     });
     jest.spyOn(transactionUtils, 'buildContractCall').mockResolvedValue(fakeTx);
     jest
-      .spyOn(SorobanRpc, 'assembleTransaction')
+      .spyOn(rpc, 'assembleTransaction')
       .mockReturnValue({ build: () => fakeAssembledTx } as never);
     jest.spyOn(transactionUtils, 'submitTransaction').mockResolvedValue({
       hash: 'refund-hash',

@@ -566,7 +566,6 @@ export class VeriTixClient implements ContractInvoker {
   /** Builds an unsigned read-only call through the shared transaction helper. */
   private buildReadCall(method: string, args: xdr.ScVal[] = []): Promise<Transaction> {
     return buildTransaction(
-      this.server,
       new StellarAccount(DUMMY_PUBLIC_KEY, '0'),
       this.config.contractId,
       method,

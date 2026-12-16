@@ -4,7 +4,7 @@
  * Closes #455.
  */
 
-import { SorobanRpc, xdr } from '@stellar/stellar-sdk';
+import { rpc, xdr } from '@stellar/stellar-sdk';
 import { VeriTixClient } from '../src/client';
 import { getTestnetConfig } from '../src/utils/network';
 import { VeriTixErrorCode } from '../src/utils/errors';
@@ -55,7 +55,7 @@ describe('EscrowModule.triggerAutoRelease — pre-flight ledger check (#455)', (
   it('submits the auto-release transaction once the expiry ledger has passed', async () => {
     jest.spyOn(client.escrow, 'getEscrow').mockResolvedValue(makeRecord());
     jest.spyOn(transactionUtils, 'buildContractCall').mockResolvedValue({} as never);
-    jest.spyOn(SorobanRpc, 'assembleTransaction').mockReturnValue({
+    jest.spyOn(rpc, 'assembleTransaction').mockReturnValue({
       build: () => ({}) as never,
     } as never);
     jest.spyOn(transactionUtils, 'submitTransaction').mockResolvedValue({

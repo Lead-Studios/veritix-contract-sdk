@@ -10,7 +10,7 @@
 
 import { VeriTixClient } from '../src/client';
 import { getTestnetConfig } from '../src/utils/network';
-import { SorobanRpc, xdr } from '@stellar/stellar-sdk';
+import { rpc, xdr } from '@stellar/stellar-sdk';
 
 const FAKE_CONTRACT_ID = 'CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABSC4';
 
@@ -32,9 +32,9 @@ describe('VeriTixClient.simulate()', () => {
       minResourceFee: '12345',
       result: { retval: xdr.ScVal.scvVoid() },
     });
-    jest.spyOn(SorobanRpc.Api, 'isSimulationError').mockReturnValue(false);
-    jest.spyOn(SorobanRpc.Api, 'isSimulationSuccess').mockReturnValue(true);
-    jest.spyOn(SorobanRpc, 'assembleTransaction').mockReturnValue({ build: () => ({}) } as any);
+    jest.spyOn(rpc.Api, 'isSimulationError').mockReturnValue(false);
+    jest.spyOn(rpc.Api, 'isSimulationSuccess').mockReturnValue(true);
+    jest.spyOn(rpc, 'assembleTransaction').mockReturnValue({ build: () => ({}) } as any);
 
     const result = await client.simulate('get_escrow', []);
 
@@ -45,7 +45,7 @@ describe('VeriTixClient.simulate()', () => {
   it('returns success:false with estimatedFee "0" when the simulation errors', async () => {
     const { client, mockServer } = makeConnectedClient();
     mockServer.simulateTransaction.mockResolvedValue({ error: 'escrow not found' });
-    jest.spyOn(SorobanRpc.Api, 'isSimulationError').mockReturnValue(true);
+    jest.spyOn(rpc.Api, 'isSimulationError').mockReturnValue(true);
 
     const result = await client.simulate('fail_method', []);
 

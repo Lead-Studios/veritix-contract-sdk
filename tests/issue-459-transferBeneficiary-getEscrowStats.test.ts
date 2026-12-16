@@ -4,7 +4,7 @@
  * See issue #459.
  */
 
-import { Keypair, SorobanRpc, nativeToScVal, xdr } from '@stellar/stellar-sdk';
+import { Keypair, rpc, nativeToScVal, xdr } from '@stellar/stellar-sdk';
 import { VeriTixClient } from '../src/client';
 import { getTestnetConfig } from '../src/utils/network';
 import { VeriTixErrorCode } from '../src/utils/errors';
