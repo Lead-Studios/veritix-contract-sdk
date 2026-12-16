@@ -31,7 +31,11 @@ describe('EscrowModule.createEscrow — pre-flight checks (#453)', () => {
   it('throws ReadOnlyClient when no keypair is provided', async () => {
     const { client } = makeConnectedClient();
     await expect(
-      client.escrow.createEscrow({ beneficiary: FAKE_ADDRESS, amount: 1_000_000n, expiryLedger: 101 }),
+      client.escrow.createEscrow({
+        beneficiary: FAKE_ADDRESS,
+        amount: 1_000_000n,
+        expiryLedger: 101,
+      }),
     ).rejects.toMatchObject({ code: VeriTixErrorCode.ReadOnlyClient });
   });
 
@@ -39,14 +43,22 @@ describe('EscrowModule.createEscrow — pre-flight checks (#453)', () => {
     const keypair = Keypair.random();
     const { client } = makeConnectedClient(keypair, 100);
     await expect(
-      client.escrow.createEscrow({ beneficiary: keypair.publicKey(), amount: 1_000_000n, expiryLedger: 101 }),
+      client.escrow.createEscrow({
+        beneficiary: keypair.publicKey(),
+        amount: 1_000_000n,
+        expiryLedger: 101,
+      }),
     ).rejects.toMatchObject({ code: VeriTixErrorCode.InvalidBeneficiary });
   });
 
   it('throws InvalidExpiryLedger when expiryLedger is in the past', async () => {
     const { client } = makeConnectedClient(Keypair.random(), 100);
     await expect(
-      client.escrow.createEscrow({ beneficiary: FAKE_ADDRESS, amount: 1_000_000n, expiryLedger: 50 }),
+      client.escrow.createEscrow({
+        beneficiary: FAKE_ADDRESS,
+        amount: 1_000_000n,
+        expiryLedger: 50,
+      }),
     ).rejects.toMatchObject({ code: VeriTixErrorCode.InvalidExpiryLedger });
   });
 });
