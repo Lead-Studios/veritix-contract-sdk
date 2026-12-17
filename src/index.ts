@@ -6,6 +6,7 @@ export { VeriTixClient } from './client';
 export { VeriTixClientExtended } from './client-extended';
 export { TokenModule } from './modules/token';
 export { EscrowModule } from './modules/escrow';
+export type { CreateEscrowInput, CreateEscrowOutcome } from './modules/escrow';
 export { DisputeModule } from './modules/dispute';
 export * from './types';
 export { VeriTixError, VeriTixErrorCode } from './utils/errors';

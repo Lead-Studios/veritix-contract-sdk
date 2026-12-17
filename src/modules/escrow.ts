@@ -23,6 +23,7 @@ import { escrowIdToScVal } from '../utils/escrow-id';
 import {
   DUMMY_PUBLIC_KEY,
   assertValidAddress,
+  isValidStellarAddress,
   ledgersFromDate,
 } from '../utils/network';
 import type { NetworkConfig } from '../utils/network';
@@ -43,6 +44,26 @@ export interface EscrowStats {
   settled: number;
   /** Total value locked across all escrows (in stroops) */
   totalValue: bigint;
+}
+
+/** Input for {@link EscrowModule.createEscrow}. */
+export interface CreateEscrowInput {
+  /** Account that will receive the funds on release. Must differ from the depositor. */
+  beneficiary: string;
+  /** Amount to lock, in the token's smallest unit. Must be greater than zero. */
+  amount: bigint;
+  /** Ledger after which the depositor may reclaim the funds. Must be in the future. */
+  expiryLedger: number;
+  /** Depositor. Defaults to the client's signer. */
+  depositor?: string;
+  /** Token being escrowed. Defaults to this contract (the VeriTix token). */
+  token?: string;
+}
+
+/** Result of {@link EscrowModule.createEscrow}: the confirmed transaction plus the new escrow's id. */
+export interface CreateEscrowOutcome extends TransactionResult {
+  /** Id of the escrow the contract created (`0n` if the contract returned none). */
+  escrowId: bigint;
 }
 
 type Signer = (tx: Transaction) => Promise<Transaction>;
@@ -152,6 +173,28 @@ export class EscrowModule {
   async isSettled(id: bigint): Promise<boolean> {
     const result = await this.read('is_escrow_settled', [bigintToScVal(id, 'u32')]);
     return result === true;
+  }
+
+  /**
+   * Reports whether an escrow's expiry ledger has been reached.
+   *
+   * @param id - Escrow ID to check.
+   * @param currentLedger - Ledger to compare against. When omitted, the latest
+   *   ledger is read from the RPC (one extra call).
+   * @returns `true` when `currentLedger >= expiryLedger`. An escrow with no
+   *   expiry (`expiryLedger` of 0) never expires.
+   * @throws {VeriTixError} `EscrowNotFound` when there is no such escrow.
+   */
+  async isExpired(id: bigint, currentLedger?: number): Promise<boolean> {
+    const escrow = (await this.getEscrow(id)) as EscrowRecord | null;
+    if (!escrow) {
+      throw new VeriTixError(VeriTixErrorCode.EscrowNotFound, `isExpired: escrow ${id} not found`);
+    }
+    if (escrow.expiryLedger <= 0) {
+      return false;
+    }
+    const now = currentLedger ?? (await this.fetchLatestLedger());
+    return now >= escrow.expiryLedger;
   }
 
   /**
@@ -337,6 +380,76 @@ export class EscrowModule {
     // The contract entrypoint is `trigger_auto_release(escrow_id: u32)`; there
     // is no `auto_release` function, so the previous name failed on-chain (#839).
     return await this.writeCall('trigger_auto_release', [idScVal]);
+  }
+
+  /**
+   * Locks `amount` for `beneficiary` until `expiryLedger`, as the client's signer.
+   *
+   * Calls contract method:
+   * `create_escrow(depositor, beneficiary, token, amount: i128, deadline_ledger: u32) -> u32`
+   *
+   * Pre-flight checks run in this order, so a bad call fails before anything is
+   * sent: a signer must be configured, `amount` must be positive, `expiryLedger`
+   * must be after the current ledger (one `getLatestLedger` read), `beneficiary`
+   * must be a valid Stellar account, and it must differ from the depositor.
+   *
+   * @returns The confirmed transaction with the new escrow's `escrowId`.
+   * @throws {VeriTixError} `ReadOnlyClient` ("signing keypair required"),
+   *   `InvalidAmount`, `InvalidExpiryLedger`, `InvalidAddress` or
+   *   `InvalidBeneficiary` for the pre-flight failures above.
+   */
+  async createEscrow(params: CreateEscrowInput): Promise<CreateEscrowOutcome> {
+    const depositor = params.depositor ?? this.keypair?.publicKey();
+    if ((!this.keypair && !this.signer) || depositor === undefined) {
+      throw new VeriTixError(
+        VeriTixErrorCode.ReadOnlyClient,
+        'createEscrow: signing keypair required. Pass a Keypair to VeriTixClient (or a depositor with a wallet signer).',
+      );
+    }
+    if (typeof params.amount !== 'bigint' || params.amount <= 0n) {
+      throw new VeriTixError(
+        VeriTixErrorCode.InvalidAmount,
+        'createEscrow: amount must be greater than zero',
+      );
+    }
+
+    const currentLedger = await this.fetchLatestLedger();
+    if (!Number.isInteger(params.expiryLedger) || params.expiryLedger <= currentLedger) {
+      throw new VeriTixError(
+        VeriTixErrorCode.InvalidExpiryLedger,
+        `createEscrow: expiryLedger must be greater than current ledger (${currentLedger}), got ${String(params.expiryLedger)}`,
+      );
+    }
+
+    if (!isValidStellarAddress(params.beneficiary)) {
+      throw new VeriTixError(
+        VeriTixErrorCode.InvalidAddress,
+        'createEscrow: beneficiary must be a valid Stellar address',
+      );
+    }
+    if (params.beneficiary === depositor) {
+      throw new VeriTixError(
+        VeriTixErrorCode.InvalidBeneficiary,
+        'createEscrow: beneficiary must not be the depositor',
+      );
+    }
+    assertValidAddress(depositor, 'depositor');
+    const token = params.token ?? this.config.contractId;
+    assertValidAddress(token, 'token', { allowContract: true });
+
+    const result = await this.writeCall('create_escrow', [
+      addressToScVal(depositor),
+      addressToScVal(params.beneficiary),
+      addressToScVal(token),
+      bigintToScVal(params.amount, 'i128'),
+      nativeToScVal(params.expiryLedger, { type: 'u32' }),
+    ]);
+
+    const id = result.returnValue;
+    return {
+      ...result,
+      escrowId: id === undefined || id === null ? 0n : typeof id === 'bigint' ? id : BigInt(String(id)),
+    };
   }
 
   /**
