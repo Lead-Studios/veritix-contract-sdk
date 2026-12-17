@@ -157,4 +157,55 @@ export class AdminModule {
   async unpause(): Promise<TransactionResult> {
     return this.invokeAdmin('unpause', []);
   }
+
+  /**
+   * Admin refund of `escrowId` with a reason, sent as the contract's
+   * `force_refund_escrow(escrow_id, reason)`. Same call as
+   * {@link AdminModule.forceRefundEscrow}; `reason` is required here so a
+   * refund is never issued without a recorded cause.
+   *
+   * @throws {VeriTixError} `InvalidInput` for a blank `reason` or an
+   *   `escrowId` outside the u32 range, and `AdminUnauthorized` on a
+   *   read-only client or when the contract rejects the caller.
+   */
+  async manualRefund(escrowId: bigint, reason: string): Promise<TransactionResult> {
+    return this.refundEscrow('manualRefund', escrowId, reason);
+  }
+
+  /**
+   * Admin force refund of `escrowId`, sent as the contract's
+   * `force_refund_escrow(escrow_id, reason)`. `reason` defaults to
+   * `'admin force refund'`.
+   *
+   * @throws {VeriTixError} `InvalidInput` for a blank `reason` or an
+   *   `escrowId` outside the u32 range, and `AdminUnauthorized` on a
+   *   read-only client or when the contract rejects the caller.
+   */
+  async forceRefundEscrow(
+    escrowId: bigint,
+    reason = 'admin force refund',
+  ): Promise<TransactionResult> {
+    return this.refundEscrow('forceRefundEscrow', escrowId, reason);
+  }
+
+  /** Shared validation for the two refund entry points; runs before any call is made. */
+  private async refundEscrow(
+    action: string,
+    escrowId: bigint,
+    reason: string,
+  ): Promise<TransactionResult> {
+    if (typeof reason !== 'string' || reason.trim().length === 0) {
+      throw new VeriTixError(
+        VeriTixErrorCode.InvalidInput,
+        `AdminModule.${action}: a non-empty reason is required`,
+      );
+    }
+    if (typeof escrowId !== 'bigint' || escrowId < 0n || escrowId > 0xffff_ffffn) {
+      throw new VeriTixError(
+        VeriTixErrorCode.InvalidInput,
+        `AdminModule.${action}: escrow id ${String(escrowId)} is out of range for u32`,
+      );
+    }
+    return this.invokeAdmin('force_refund_escrow', [escrowId, reason.trim()]);
+  }
 }

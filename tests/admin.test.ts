@@ -269,3 +269,32 @@ describe("AdminModule.forceRefundEscrow()", () => {
     expect(buildMock.mock.calls[0][2]).toBe("force_refund_escrow");
   });
 });
+
+describe("AdminModule refund input validation", () => {
+  it("rejects a blank reason before sending anything", async () => {
+    const { client } = makeAdminClient(Keypair.random());
+    await expect(client.admin.manualRefund(1n, "   "))
+      .rejects.toMatchObject({ code: VeriTixErrorCode.InvalidInput });
+    await expect(client.admin.forceRefundEscrow(1n, ""))
+      .rejects.toMatchObject({ code: VeriTixErrorCode.InvalidInput });
+    expect(txUtils.buildContractCall as jest.Mock).not.toHaveBeenCalled();
+  });
+
+  it("rejects an escrow id outside the u32 range", async () => {
+    const { client } = makeAdminClient(Keypair.random());
+    await expect(client.admin.forceRefundEscrow(-1n))
+      .rejects.toMatchObject({ code: VeriTixErrorCode.InvalidInput });
+    await expect(client.admin.manualRefund(0x1_0000_0000n, "reason"))
+      .rejects.toMatchObject({ code: VeriTixErrorCode.InvalidInput });
+  });
+
+  it("sends a default reason from forceRefundEscrow and trims a supplied one", async () => {
+    const { client } = makeAdminClient(Keypair.random());
+    await client.admin.forceRefundEscrow(7n);
+    await client.admin.manualRefund(8n, "  duplicate booking  ");
+    const calls = (txUtils.buildContractCall as jest.Mock).mock.calls;
+    expect(calls[0][3]).toHaveLength(2);
+    expect(scValToString(calls[0][3][1])).toBe("admin force refund");
+    expect(scValToString(calls[1][3][1])).toBe("duplicate booking");
+  });
+});
