@@ -92,6 +92,11 @@ describe('formatXLM', () => {
     expect(formatXLM(10_000_000n, 0)).toBe('1');
   });
 
+  it('rounds half up when formatting fewer than 7 decimals', () => {
+    expect(formatXLM(10_049_999n, 2)).toBe('1.00');
+    expect(formatXLM(10_050_000n, 2)).toBe('1.01');
+  });
+
   it('formats large amounts with commas', () => {
     expect(formatXLM(1_000_000_000_000_000n, 0)).toBe('100,000,000');
   });

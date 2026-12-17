@@ -7,15 +7,20 @@
  * amounts and ids are `bigint` — never `number` — to preserve 128-bit
  * precision end-to-end.
  *
- * Enums (`EscrowStatus`, `DisputeStatus`) are landed in a separate rebuild
- * issue (#584); status fields below are therefore typed as plain strings until
- * that lands. `NetworkConfig` is defined in `utils/network` (#583) and
- * re-exported from here together with {@link StellarNetwork}.
+ * `NetworkConfig` is defined in `utils/network` (#583) and re-exported from
+ * here together with {@link StellarNetwork}.
  */
 export type { NetworkConfig } from '../utils/network';
 
 /** The Stellar networks the SDK can target. */
 export type StellarNetwork = 'testnet' | 'mainnet';
+
+/** Status values reported for on-chain disputes. */
+export enum DisputeStatus {
+  Open = 'Open',
+  ResolvedForBeneficiary = 'ResolvedForBeneficiary',
+  ResolvedForDepositor = 'ResolvedForDepositor',
+}
 
 /** Read-only contract capability shared by the SDK's action modules. */
 export interface ContractReader {
@@ -93,10 +98,7 @@ export interface DisputeRecord {
   claimant: string;
   /** Stellar account address of the designated resolver / arbitrator */
   resolver: string;
-  /**
-   * Current status of the dispute.
-   * Plain string until the typed `DisputeStatus` enum lands (issue #584).
-   */
+  /** Current status of the dispute. */
   status: string;
   /** Ledger sequence number when the dispute was opened */
   openedAt: number;
