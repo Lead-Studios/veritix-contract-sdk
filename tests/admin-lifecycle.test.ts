@@ -73,7 +73,44 @@ describe('Admin Lifecycle Integration', () => {
     const enableResult = await client.admin.enableWhitelist();
     expect(enableResult.successful).toBe(true);
 
-    const whitelistResult = await client.admin.whitelistAddress('GABC');
+    const whitelistResult = await client.admin.whitelistAddress(Keypair.random().publicKey());
     expect(whitelistResult.successful).toBe(true);
+  });
+});
+
+describe('Admin whitelist calls', () => {
+  it('sends the signer as the admin argument of enable_whitelist and add_to_whitelist', async () => {
+    const keypair = Keypair.random();
+    const target = Keypair.random().publicKey();
+    const { client } = makeAdminClient(keypair);
+
+    await client.admin.enableWhitelist();
+    await client.admin.whitelistAddress(target);
+
+    const calls = (txUtils.buildContractCall as jest.Mock).mock.calls;
+    expect(calls[0][2]).toBe('enable_whitelist');
+    expect(calls[0][3]).toHaveLength(1);
+    expect(calls[1][2]).toBe('add_to_whitelist');
+    expect(calls[1][3]).toHaveLength(2);
+  });
+
+  it('rejects an invalid address before sending anything', async () => {
+    const { client } = makeAdminClient(Keypair.random());
+
+    await expect(client.admin.whitelistAddress('GABC')).rejects.toMatchObject({
+      code: VeriTixErrorCode.InvalidAddress,
+    });
+    expect(txUtils.buildContractCall as jest.Mock).not.toHaveBeenCalled();
+  });
+
+  it('throws AdminUnauthorized without a keypair', async () => {
+    const { client } = makeAdminClient();
+
+    await expect(client.admin.enableWhitelist()).rejects.toMatchObject({
+      code: VeriTixErrorCode.AdminUnauthorized,
+    });
+    await expect(client.admin.whitelistAddress(Keypair.random().publicKey())).rejects.toMatchObject({
+      code: VeriTixErrorCode.AdminUnauthorized,
+    });
   });
 });

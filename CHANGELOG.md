@@ -18,6 +18,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - `src/utils/validation/` — `MemoValidationService` validating memo type and 28-byte length, with `MemoValidationOptions`, `MemoValidationResult`, and `MemoTooLongError` (#603)
 - `TokenModule.balanceOfBatch(addresses)` — returns balances in input order with one shared read path, validating every address up front and rejecting batches above 100 as `BATCH_TOO_LARGE` (#622)
 - `TokenModule.isFrozen(address)` — returns the frozen status from the contract, short-circuiting to `false` for non-holder addresses (such as the contract ID) without an RPC call (#625)
+- `AdminModule.enableWhitelist()` and `AdminModule.whitelistAddress(address)` — admin-only calls to the contract's `enable_whitelist` and `add_to_whitelist`, sent as the client's signer and mapped to `AdminUnauthorized` on failure or on a read-only client (#1099, #1100)
 - `VeriTixClientExtended` — `withKeypair(keypair)` deriving a new signing client that shares the config (leaving the original unchanged), plus `canSign()` (#618)
 - `TokenModule.name()`, `symbol()`, and `decimals()` — simulated reads decoding to `string`/`string`/`number`, cached through `RequestCache` (#620)
 - `VeriTixClient.watchTransaction(hash, options?)` — polls RPC for transaction confirmation with a configurable interval and timeout (#614)
