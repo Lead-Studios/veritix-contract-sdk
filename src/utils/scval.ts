@@ -107,6 +107,37 @@ export function boolToScVal(value: boolean): xdr.ScVal {
 }
 
 /**
+ * Converts an integer `ScVal` to a JavaScript `bigint`.
+ *
+ * @throws {VeriTixError} with code `InvalidInput` when the value is not an
+ *   integer or cannot be represented without losing precision.
+ */
+export function scValToBigint(val: xdr.ScVal): bigint {
+  const native: unknown = scValToNative(val);
+  if (typeof native === 'bigint') return native;
+  if (typeof native === 'number' && Number.isSafeInteger(native)) return BigInt(native);
+  throw new VeriTixError(
+    VeriTixErrorCode.InvalidInput,
+    `scValToBigint: expected an integer ScVal, got ${typeof native}`,
+  );
+}
+
+/**
+ * Converts a boolean `ScVal` to a JavaScript `boolean`.
+ *
+ * @throws {VeriTixError} with code `InvalidInput` when the value is not a
+ *   boolean.
+ */
+export function scValToBoolean(val: xdr.ScVal): boolean {
+  const native: unknown = scValToNative(val);
+  if (typeof native === 'boolean') return native;
+  throw new VeriTixError(
+    VeriTixErrorCode.InvalidInput,
+    `scValToBoolean: expected a boolean ScVal, got ${typeof native}`,
+  );
+}
+
+/**
  * Converts an integer `ScVal` back to a JavaScript `number`.
  *
  * The read counterpart of {@link bigintToScVal} for call sites that expect a
@@ -132,6 +163,21 @@ export function scValToNumber(val: xdr.ScVal): number {
   throw new VeriTixError(
     VeriTixErrorCode.InvalidInput,
     `scValToNumber: expected an integer ScVal, got ${typeof native}`,
+  );
+}
+
+/**
+ * Converts a string `ScVal` to a JavaScript `string`.
+ *
+ * @throws {VeriTixError} with code `InvalidInput` when the value is not a
+ *   string.
+ */
+export function scValToString(val: xdr.ScVal): string {
+  const native: unknown = scValToNative(val);
+  if (typeof native === 'string') return native;
+  throw new VeriTixError(
+    VeriTixErrorCode.InvalidInput,
+    `scValToString: expected a string ScVal, got ${typeof native}`,
   );
 }
 
