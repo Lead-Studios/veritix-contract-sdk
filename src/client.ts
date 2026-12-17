@@ -32,7 +32,12 @@ import { EscrowRefundModule } from './modules/escrow-refund';
 import { AdminRotationModule } from './modules/admin-rotation';
 import type { EscrowRecord, TransactionResult } from './types';
 import { VeriTixError, VeriTixErrorCode } from './utils/errors';
-import { DUMMY_PUBLIC_KEY, assertValidAddress } from './utils/network';
+import {
+  DUMMY_PUBLIC_KEY,
+  assertValidAddress,
+  getMainnetConfig,
+  getTestnetConfig,
+} from './utils/network';
 import type { NetworkConfig } from './utils/network';
 import {
   buildContractCall as buildTransaction,
@@ -168,6 +173,67 @@ export class VeriTixClient implements ContractInvoker {
     });
   }
 
+  /**
+   * Builds a client from environment variables, for servers, scripts and CI.
+   *
+   * | Variable | Meaning |
+   * | --- | --- |
+   * | `VERITIX_CONTRACT_ID` | Required. The deployed contract (`C…`); surrounding whitespace is trimmed. |
+   * | `STELLAR_NETWORK` | `testnet` (default) or `mainnet`, case-insensitive. |
+   * | `VERITIX_SECRET_KEY` | Optional signing key (`S…`). Without it the client is read-only. |
+   * | `VERITIX_RPC_URL` | Optional override of the network's default RPC endpoint. |
+   * | `VERITIX_NETWORK_PASSPHRASE` | Optional override of the network's default passphrase. |
+   *
+   * Empty-string overrides count as unset. The secret key is never included
+   * in an error message. This only builds the client; call `connect()` before use.
+   *
+   * @param env - Variables to read. Defaults to `process.env` where available.
+   * @throws {VeriTixError} `InvalidAddress` for a missing or malformed
+   *   `VERITIX_CONTRACT_ID`, an unknown `STELLAR_NETWORK`, or a malformed
+   *   `VERITIX_SECRET_KEY` (the message names the variable).
+   */
+  static fromEnvironment(
+    env: Record<string, string | undefined> = typeof process !== 'undefined' ? process.env : {},
+  ): VeriTixClient {
+    const read = (name: string): string | undefined => {
+      const value = env[name];
+      return value === undefined || value === '' ? undefined : value;
+    };
+    const bad = (message: string) => new VeriTixError(VeriTixErrorCode.InvalidAddress, message);
+
+    const contractId = read('VERITIX_CONTRACT_ID')?.trim();
+    if (!contractId) {
+      throw bad('fromEnvironment: VERITIX_CONTRACT_ID is required');
+    }
+
+    const network = (read('STELLAR_NETWORK') ?? 'testnet').trim().toLowerCase();
+    if (network !== 'testnet' && network !== 'mainnet') {
+      throw bad(`fromEnvironment: STELLAR_NETWORK must be "testnet" or "mainnet", got "${network}"`);
+    }
+
+    const base = network === 'mainnet' ? getMainnetConfig(contractId) : getTestnetConfig(contractId);
+    const config = {
+      ...base,
+      ...(read('VERITIX_RPC_URL') !== undefined ? { rpcUrl: read('VERITIX_RPC_URL') as string } : {}),
+      ...(read('VERITIX_NETWORK_PASSPHRASE') !== undefined
+        ? { networkPassphrase: read('VERITIX_NETWORK_PASSPHRASE') as string }
+        : {}),
+    };
+
+    const secret = read('VERITIX_SECRET_KEY');
+    let keypair: Keypair | undefined;
+    if (secret !== undefined) {
+      try {
+        keypair = Keypair.fromSecret(secret.trim());
+      } catch {
+        // The underlying error can echo the value, so it is not forwarded.
+        throw bad('fromEnvironment: VERITIX_SECRET_KEY is not a valid Stellar secret key');
+      }
+    }
+
+    return new VeriTixClient(config, keypair);
+  }
+
   /** Simulates a read-only contract call and returns its decoded value. */
   async simulateRead(method: string, args: unknown[] = []): Promise<unknown> {
     return this.simulate(method, args);
@@ -184,6 +250,21 @@ export class VeriTixClient implements ContractInvoker {
   /** Whether {@link connect} has succeeded and not been disconnected yet. */
   isConnected(): boolean {
     return this.connected;
+  }
+
+  /**
+   * Uses `server` as the RPC server instead of opening a connection, and marks
+   * the client connected. The token and escrow modules share it, exactly as
+   * after {@link VeriTixClient.connect}, and the cached ledger is dropped.
+   *
+   * Intended for tests and for callers that manage their own RPC client; it
+   * does not check that the server is reachable.
+   */
+  setServer(server: WatchServer): void {
+    this.server = server;
+    this.token.server = this.escrow.server = server as EscrowModule['server'];
+    this.ledgerCache = null;
+    this.connected = true;
   }
 
   /**

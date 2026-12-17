@@ -31,6 +31,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - `VeriTixClient.healthCheck()` — returns `rpcReachable`, `contractFound`, and `latencyMs`, resolving rather than throwing when the network is down (#607)
 - `RecurringModule.execute(id)` and `RecurringModule.executeAllDue(payer, nowLedger?)` — execute one due charge through `execute_recurring`, or every due schedule of a payer with per-schedule `executed` / `skipped` / `failed` results (#1113, #1114)
 - `VeriTixClient` connection state helpers — `disconnect()`, `isConnected()`, `isReadOnly()`, and `getPublicKey()` returning `null` when no keypair is configured (#608)
+- `VeriTixClient.fromEnvironment(env?)` — builds a client from `VERITIX_CONTRACT_ID`, `STELLAR_NETWORK`, `VERITIX_SECRET_KEY` and the optional RPC/passphrase overrides, with typed errors that name the variable and never echo the secret key (#1119)
+- `VeriTixClient.setServer(server)` — injects an RPC server shared with the token and escrow modules and marks the client connected (#1118)
 - `.nvmrc` to pin Node.js version to 20 for contributors and README badge (#509)
 - `SplitterModule.validateRecipients(recipients)` — synchronous, pure check returning `{ valid, errors }` with every problem found (count, addresses, duplicates, share sizes, 10 000 bps total) (#1110)
 - `DisputeModule.openDispute(escrowId, resolver, evidence?)` — validates the resolver, the 128-byte UTF-8 evidence limit and that the resolver is not the claimant before raising the dispute as the client's signer (#1109)
