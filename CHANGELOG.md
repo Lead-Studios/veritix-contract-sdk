@@ -20,6 +20,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - `TokenModule.isFrozen(address)` — returns the frozen status from the contract, short-circuiting to `false` for non-holder addresses (such as the contract ID) without an RPC call (#625)
 - `AdminModule.enableWhitelist()` and `AdminModule.whitelistAddress(address)` — admin-only calls to the contract's `enable_whitelist` and `add_to_whitelist`, sent as the client's signer and mapped to `AdminUnauthorized` on failure or on a read-only client (#1099, #1100)
 - `VeriTixClientExtended` — `withKeypair(keypair)` deriving a new signing client that shares the config (leaving the original unchanged), plus `canSign()` (#618)
+- `VeriTixClient.toJSON()` — serialisation that redacts the keypair to `'[REDACTED_KEYPAIR]'` (omitted when read-only) and strips credentials and query strings from the RPC and Horizon URLs (#1122)
+- `VeriTixClient.submitSignedTx(signedXdr, options?)` — submits an externally signed transaction envelope against the client's network and waits for confirmation, with typed errors for a malformed envelope, rejection, on-chain failure and timeout (#1121)
 - `TokenModule.name()`, `symbol()`, and `decimals()` — simulated reads decoding to `string`/`string`/`number`, cached through `RequestCache` (#620)
 - `VeriTixClient.watchTransaction(hash, options?)` — polls RPC for transaction confirmation with a configurable interval and timeout (#614)
 - `AdminModule.manualRefund(escrowId, reason)` and `AdminModule.forceRefundEscrow(escrowId, reason?)` — admin refunds through the contract's `force_refund_escrow`, validating the reason and the u32 escrow id before sending and mapping failures to `AdminUnauthorized` (#1103, #1104)
