@@ -29,6 +29,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - `EscrowModule.isExpired(id, currentLedger?)` — whether an escrow's expiry ledger has been reached, reading the latest ledger only when none is supplied and throwing `ESCROW_NOT_FOUND` for a missing escrow (#1106)
 - `VeriTixClient.getAccountInfo(address)` — returns `{ address, balance, sequence }`, throwing `ACCOUNT_NOT_FOUND` instead of a zeroed object when the account is missing (#613)
 - `VeriTixClient.healthCheck()` — returns `rpcReachable`, `contractFound`, and `latencyMs`, resolving rather than throwing when the network is down (#607)
+- `RecurringModule.execute(id)` and `RecurringModule.executeAllDue(payer, nowLedger?)` — execute one due charge through `execute_recurring`, or every due schedule of a payer with per-schedule `executed` / `skipped` / `failed` results (#1113, #1114)
 - `VeriTixClient` connection state helpers — `disconnect()`, `isConnected()`, `isReadOnly()`, and `getPublicKey()` returning `null` when no keypair is configured (#608)
 - `.nvmrc` to pin Node.js version to 20 for contributors and README badge (#509)
 - `SplitterModule.validateRecipients(recipients)` — synchronous, pure check returning `{ valid, errors }` with every problem found (count, addresses, duplicates, share sizes, 10 000 bps total) (#1110)

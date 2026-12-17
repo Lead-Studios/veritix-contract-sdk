@@ -10,7 +10,7 @@
  * for a maintainer, since `client.ts` is shared across several in-flight
  * contributions on this batch.
  */
-import type { ContractReader, RecurringRecord } from '../types';
+import type { ContractReader, RecurringRecord, TransactionResult } from '../types';
 import { VeriTixError, VeriTixErrorCode } from '../utils/errors';
 import * as actions from './recurring-actions';
 import type { RecurringAmendment, RecurringInvoker } from './recurring-actions';
@@ -63,6 +63,16 @@ export function decodeRecurringRecord(raw: unknown): RecurringRecord {
 }
 
 /** Computed execution timing for a recurring schedule (#659). */
+/** How each of a payer's schedules fared in {@link RecurringModule.executeAllDue}. */
+export interface ExecuteAllDueResult {
+  /** Schedules whose charge was executed. */
+  executed: bigint[];
+  /** Schedules that were not due (inactive, paused, interval not elapsed) and so left alone. */
+  skipped: bigint[];
+  /** Schedules whose execution failed for another reason (network, contract, payment). */
+  failed: bigint[];
+}
+
 export interface ExecutionSchedule {
   /** Ledger sequence the most recent charge landed on. */
   lastChargedLedger: number;
@@ -112,6 +122,70 @@ export class RecurringModule {
 
   transferPayer(caller: string, id: bigint, newPayer: string): Promise<void> {
     return actions.transferPayer(this.requireInvoker(), caller, id, newPayer);
+  }
+
+  /**
+   * Executes one due charge of recurring schedule `id`.
+   *
+   * Calls the contract's `execute_recurring(recurring_id)`. The contract
+   * requires no caller, so any account may trigger a charge that is due, and
+   * it rejects one whose interval has not elapsed with
+   * `RecurringIntervalNotElapsed`.
+   *
+   * @returns The confirmed transaction result.
+   * @throws {VeriTixError} `InvalidInput` for a negative or non-bigint `id`.
+   */
+  async execute(id: bigint): Promise<TransactionResult> {
+    if (typeof id !== 'bigint' || id < 0n) {
+      throw new VeriTixError(
+        VeriTixErrorCode.InvalidInput,
+        `execute: recurring id must be a non-negative bigint, got ${String(id)}`,
+      );
+    }
+    return (await this.requireInvoker().invoke('execute_recurring', [id])) as TransactionResult;
+  }
+
+  /**
+   * Executes every currently due schedule where `payer` is the paying party
+   * and reports how each one fared, so one bad schedule never stops the rest.
+   *
+   * For each id from {@link RecurringModule.getRecurringByPayer}, in order:
+   * not executable (inactive, paused, missing, or not yet due) goes to
+   * `skipped`; a successful {@link RecurringModule.execute} goes to
+   * `executed`; a `RecurringIntervalNotElapsed` rejection (another caller got
+   * there first) goes to `skipped`; any other error goes to `failed`.
+   * Schedules are processed one at a time so ledger and nonce use stay
+   * predictable. An empty `payer` or no schedules returns three empty arrays.
+   *
+   * @param nowLedger - Ledger to judge "due" against; read from the reader when omitted.
+   */
+  async executeAllDue(payer: string, nowLedger?: number): Promise<ExecuteAllDueResult> {
+    const result: ExecuteAllDueResult = { executed: [], skipped: [], failed: [] };
+    if (typeof payer !== 'string' || payer.trim().length === 0) {
+      return result;
+    }
+
+    const ids = await this.getRecurringByPayer(payer);
+    for (const id of ids) {
+      try {
+        if (!(await this.isExecutable(id, nowLedger))) {
+          result.skipped.push(id);
+          continue;
+        }
+        await this.execute(id);
+        result.executed.push(id);
+      } catch (err) {
+        if (
+          err instanceof VeriTixError &&
+          err.code === VeriTixErrorCode.RecurringIntervalNotElapsed
+        ) {
+          result.skipped.push(id);
+        } else {
+          result.failed.push(id);
+        }
+      }
+    }
+    return result;
   }
 
   /** Returns the recurring schedule for `id`, or `null` on a contract miss. */
