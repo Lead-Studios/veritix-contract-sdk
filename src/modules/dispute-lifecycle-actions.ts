@@ -201,9 +201,6 @@ export async function expireDispute(
       VeriTixErrorCode.InvalidExpiryLedger,
       `expireDispute: resolution window has not passed: ${ledgersRemaining} ledger(s) remain`,
       String(ledgersRemaining),
-    throw new VeriTixError(
-      VeriTixErrorCode.InvalidInput,
-      `invalid escrow id: ${escrowId}`,
     );
   }
 
