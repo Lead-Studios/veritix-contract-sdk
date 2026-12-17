@@ -13,9 +13,13 @@
 import type { ContractReader, DisputeRecord } from '../types';
 import type { DisputeRecord } from '../types';
 import { VeriTixError, VeriTixErrorCode } from '../utils/errors';
+import { assertValidAddress } from '../utils/network';
 import * as actions from './dispute-actions';
 import * as lifecycle from './dispute-lifecycle-actions';
 import type { DisputeInvoker } from './dispute-actions';
+
+/** Longest dispute evidence string `openDispute` accepts, in UTF-8 bytes. */
+export const MAX_DISPUTE_EVIDENCE_BYTES = 128;
 
 /** Minimal read capability a `DisputeModule` needs — satisfied by `VeriTixClient`. */
 export type DisputeReader = ContractReader;
@@ -63,7 +67,11 @@ export function decodeDisputeRecord(raw: unknown): DisputeRecord {
 export class DisputeModule {
   constructor(
     private readonly reader: DisputeReader,
-    private readonly invoker?: DisputeInvoker & { isReadOnly?(): boolean }
+    private readonly invoker?: DisputeInvoker & {
+      isReadOnly?(): boolean;
+      /** The signer's public key, or `null` on a read-only client. */
+      getPublicKey?(): string | null;
+    }
   ) {}
 
   /** Rejects writes from a client without a signer before any argument checks. */
@@ -86,6 +94,52 @@ export class DisputeModule {
       );
     }
     return this.invoker;
+  }
+
+  /**
+   * Opens a dispute on `escrowId` as the client's signer (the claimant).
+   *
+   * Pre-flight checks run before anything is sent, in this order: `resolver`
+   * must be a valid address; `evidence` must be at most
+   * {@link MAX_DISPUTE_EVIDENCE_BYTES} bytes in UTF-8 (bytes, not characters,
+   * so a string of emoji counts four bytes each); the client must hold a
+   * signing keypair; and `resolver` must differ from the claimant.
+   *
+   * The contract's `raise_dispute(caller, escrow_id)` takes neither a resolver
+   * nor evidence, so both are validated here and not transmitted: the arbiter
+   * is configured on the escrow itself.
+   *
+   * @throws {VeriTixError} `InvalidAddress` for a bad resolver, `InvalidInput`
+   *   for oversized evidence or a resolver equal to the claimant, and
+   *   `ReadOnlyClient` ("signing keypair required") without a signer.
+   */
+  async openDispute(escrowId: bigint, resolver: string, evidence = ''): Promise<void> {
+    assertValidAddress(resolver, 'resolver');
+
+    const evidenceBytes = new TextEncoder().encode(evidence).length;
+    if (evidenceBytes > MAX_DISPUTE_EVIDENCE_BYTES) {
+      throw new VeriTixError(
+        VeriTixErrorCode.InvalidInput,
+        `openDispute: evidence must be ${MAX_DISPUTE_EVIDENCE_BYTES} bytes or less (got ${evidenceBytes})`,
+      );
+    }
+
+    const invoker = this.requireInvoker();
+    const claimant = invoker.getPublicKey?.() ?? null;
+    if (claimant === null) {
+      throw new VeriTixError(
+        VeriTixErrorCode.ReadOnlyClient,
+        'openDispute: signing keypair required to open a dispute. Pass a Keypair to VeriTixClient.',
+      );
+    }
+    if (resolver === claimant) {
+      throw new VeriTixError(
+        VeriTixErrorCode.InvalidInput,
+        'openDispute: resolver cannot be the claimant',
+      );
+    }
+
+    return actions.openDispute(invoker, claimant, escrowId, resolver);
   }
 
   /**
