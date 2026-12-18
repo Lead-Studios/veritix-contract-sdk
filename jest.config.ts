@@ -5,11 +5,11 @@ const config: Config = {
   testEnvironment: 'node',
   roots: ['<rootDir>/tests'],
   testMatch: ['**/*.{test,spec}.ts'],
-  // uint8array-extras (pulled in by @stellar/stellar-sdk) is ESM-only; transpile it to CJS.
-  transformIgnorePatterns: ['/node_modules/(?!uint8array-extras)'],
+  // Some transitive deps from @stellar/stellar-sdk are ESM-only; transpile them to CJS for Jest.
+  transformIgnorePatterns: ['/node_modules/(?!(uint8array-extras|@exodus/bytes)/)'],
   transform: {
     '^.+\\.tsx?$': ['ts-jest', { tsconfig: 'tsconfig.test.json' }],
-    '/node_modules/uint8array-extras/.+\\.js$': [
+    '/node_modules/(uint8array-extras|@exodus/bytes)/.+\\.js$': [
       'ts-jest',
       { tsconfig: { allowJs: true, module: 'commonjs', esModuleInterop: true } },
     ],
