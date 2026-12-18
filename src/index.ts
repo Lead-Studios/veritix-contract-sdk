@@ -12,8 +12,9 @@ export { AdminModule } from './modules/admin';
 export { PauseControlModule } from './modules/pause-control';
 export { EscrowRefundModule } from './modules/escrow-refund';
 export { AdminRotationModule } from './modules/admin-rotation';
+export { BatchModule } from './modules/batch';
 export * from './types';
-export { VeriTixError, VeriTixErrorCode } from './utils/errors';
+export { VeriTixError, VeriTixErrorCode, parseSorobanError } from './utils/errors';
 export {
   getTestnetConfig,
   getMainnetConfig,
@@ -24,4 +25,4 @@ export {
   ledgerToApproxDate,
 } from './utils/network';
 export type { NetworkConfig } from './utils/network';
-export { stroopsToXLM, xlmToStroops } from './utils/format';
+export { formatXLM, stroopsToXLM, xlmToStroops } from './utils/format';
