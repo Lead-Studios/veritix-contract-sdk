@@ -7,11 +7,9 @@
  * contributor on this batch.
  */
 import type { ContractInvoker, SplitRecipient } from '../types';
-import type { SplitRecipient } from '../types';
 import { VeriTixError, VeriTixErrorCode } from '../utils/errors';
 import { isValidStellarAddress } from '../utils/network';
 import { MAX_BATCH_SIZE } from '../utils/constants';
-import { VeriTixError, VeriTixErrorCode } from '../utils/errors';
 
 /** @deprecated Use {@link ContractInvoker} from the shared types module. */
 export type SplitterInvoker = ContractInvoker;
@@ -38,10 +36,6 @@ export function validateRecipients(recipients: SplitRecipient[]): void {
   let total = 0;
 
   if (recipients.length === 0) {
-    problems.push({
-      code: VeriTixErrorCode.InvalidInput,
-      message: 'a split requires at least one recipient',
-    });
     throw new VeriTixError(
       VeriTixErrorCode.InvalidInput,
       'a split requires at least one recipient',
@@ -70,10 +64,6 @@ export function validateRecipients(recipients: SplitRecipient[]): void {
       });
     } else {
       total += shareBps;
-      throw new VeriTixError(
-        VeriTixErrorCode.SplitInvalidShares,
-        `recipient share must be a positive integer bps value, got ${shareBps}`,
-      );
     }
   });
 
@@ -84,14 +74,11 @@ export function validateRecipients(recipients: SplitRecipient[]): void {
     });
   }
 
-  if (problems.length > 0) {
+  const firstProblem = problems[0];
+  if (firstProblem) {
     throw new VeriTixError(
-      problems[0].code,
+      firstProblem.code,
       `invalid split recipients: ${problems.map(({ message }) => message).join('; ')}`,
-  if (total !== TOTAL_BPS) {
-    throw new VeriTixError(
-      VeriTixErrorCode.SplitInvalidShares,
-      `recipient shares must sum to ${TOTAL_BPS} bps, got ${total}`,
     );
   }
 }
@@ -165,11 +152,11 @@ export function getRevenueSharePreview(
     return [];
   }
   const remainder = totalAmount - amounts.reduce((sum, amount) => sum + amount, 0n);
-  amounts[0] += remainder;
+  amounts[0] = (amounts[0] ?? 0n) + remainder;
   return recipients.map(({ address, shareBps }, index) => ({
     address,
     shareBps,
-    amount: amounts[index],
+    amount: amounts[index] ?? 0n,
   }));
 }
 

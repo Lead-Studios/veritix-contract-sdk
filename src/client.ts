@@ -31,7 +31,6 @@ import { BatchModule } from './modules/batch';
 import { PauseControlModule } from './modules/pause-control';
 import { EscrowRefundModule } from './modules/escrow-refund';
 import { AdminRotationModule } from './modules/admin-rotation';
-import type { EscrowRecord, TransactionResult } from './types';
 import { VeriTixError, VeriTixErrorCode } from './utils/errors';
 import {
   DUMMY_PUBLIC_KEY,
@@ -171,7 +170,10 @@ export class VeriTixClient implements ContractInvoker {
     );
     this.splitter = new SplitterModule(
       { simulateRead: (m, a) => this.simulate(m, a) },
-      { invoke: (m, a) => this.invoke(m, a) },
+      {
+        simulateRead: (m, a) => this.simulate(m, a),
+        invoke: (m, a) => this.invoke(m, a),
+      },
     );
     this.recurring = new RecurringModule(
       {
@@ -179,7 +181,10 @@ export class VeriTixClient implements ContractInvoker {
         getCurrentLedger: () => this.getCurrentLedger(),
       },
       // The whole transaction result, so `execute()` can return it.
-      { invoke: (m, a) => this.invokeWithResult(m, a) },
+      {
+        simulateRead: (m, a) => this.simulate(m, a),
+        invoke: (m, a) => this.invokeWithResult(m, a),
+      },
     );
     this.admin = new AdminModule({
       simulate: (m, a) => this.simulate(m, a),
