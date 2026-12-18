@@ -9,7 +9,6 @@
 import type { ContractInvoker, DisputeRecord } from '../types';
 import { VeriTixError, VeriTixErrorCode } from '../utils/errors';
 import { decodeDisputeRecord } from './dispute';
-import { VeriTixError, VeriTixErrorCode } from '../utils/errors';
 
 /**
  * SDK-local pre-flight rule: a dispute may be expired once this many ledgers

@@ -7,11 +7,9 @@
  * contributor on this batch.
  */
 import type { ContractInvoker, SplitRecipient } from '../types';
-import type { SplitRecipient } from '../types';
 import { VeriTixError, VeriTixErrorCode } from '../utils/errors';
 import { isValidStellarAddress } from '../utils/network';
 import { MAX_BATCH_SIZE } from '../utils/constants';
-import { VeriTixError, VeriTixErrorCode } from '../utils/errors';
 
 /** @deprecated Use {@link ContractInvoker} from the shared types module. */
 export type SplitterInvoker = ContractInvoker;
@@ -42,10 +40,6 @@ export function validateRecipients(recipients: SplitRecipient[]): void {
       code: VeriTixErrorCode.InvalidInput,
       message: 'a split requires at least one recipient',
     });
-    throw new VeriTixError(
-      VeriTixErrorCode.InvalidInput,
-      'a split requires at least one recipient',
-    );
   }
 
   recipients.forEach(({ address, shareBps }, index) => {
@@ -70,10 +64,6 @@ export function validateRecipients(recipients: SplitRecipient[]): void {
       });
     } else {
       total += shareBps;
-      throw new VeriTixError(
-        VeriTixErrorCode.SplitInvalidShares,
-        `recipient share must be a positive integer bps value, got ${shareBps}`,
-      );
     }
   });
 
@@ -88,10 +78,6 @@ export function validateRecipients(recipients: SplitRecipient[]): void {
     throw new VeriTixError(
       problems[0].code,
       `invalid split recipients: ${problems.map(({ message }) => message).join('; ')}`,
-  if (total !== TOTAL_BPS) {
-    throw new VeriTixError(
-      VeriTixErrorCode.SplitInvalidShares,
-      `recipient shares must sum to ${TOTAL_BPS} bps, got ${total}`,
     );
   }
 }
