@@ -74,9 +74,10 @@ export function validateRecipients(recipients: SplitRecipient[]): void {
     });
   }
 
-  if (problems.length > 0) {
+  const firstProblem = problems[0];
+  if (firstProblem) {
     throw new VeriTixError(
-      problems[0].code,
+      firstProblem.code,
       `invalid split recipients: ${problems.map(({ message }) => message).join('; ')}`,
     );
   }
@@ -151,11 +152,11 @@ export function getRevenueSharePreview(
     return [];
   }
   const remainder = totalAmount - amounts.reduce((sum, amount) => sum + amount, 0n);
-  amounts[0] += remainder;
+  amounts[0] = (amounts[0] ?? 0n) + remainder;
   return recipients.map(({ address, shareBps }, index) => ({
     address,
     shareBps,
-    amount: amounts[index],
+    amount: amounts[index] ?? 0n,
   }));
 }
 
