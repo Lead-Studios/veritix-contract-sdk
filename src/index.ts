@@ -10,8 +10,9 @@ export type { CreateEscrowInput, CreateEscrowOutcome } from './modules/escrow';
 export { DisputeModule } from './modules/dispute';
 export { SplitterModule } from './modules/splitter';
 export { RecurringModule } from './modules/recurring';
+export { BatchModule } from './modules/batch';
 export * from './types';
-export { VeriTixError, VeriTixErrorCode } from './utils/errors';
+export { VeriTixError, VeriTixErrorCode, parseSorobanError } from './utils/errors';
 export {
   getTestnetConfig,
   getMainnetConfig,
@@ -22,4 +23,4 @@ export {
   ledgerToApproxDate,
 } from './utils/network';
 export type { NetworkConfig } from './utils/network';
-export { stroopsToXLM, xlmToStroops } from './utils/format';
+export { formatXLM, stroopsToXLM, xlmToStroops } from './utils/format';

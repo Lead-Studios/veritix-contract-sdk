@@ -9,7 +9,6 @@
 import type { ContractInvoker, DisputeRecord } from '../types';
 import { VeriTixError, VeriTixErrorCode } from '../utils/errors';
 import { decodeDisputeRecord } from './dispute';
-import { VeriTixError, VeriTixErrorCode } from '../utils/errors';
 
 /**
  * SDK-local pre-flight rule: a dispute may be expired once this many ledgers
@@ -201,9 +200,6 @@ export async function expireDispute(
       VeriTixErrorCode.InvalidExpiryLedger,
       `expireDispute: resolution window has not passed: ${ledgersRemaining} ledger(s) remain`,
       String(ledgersRemaining),
-    throw new VeriTixError(
-      VeriTixErrorCode.InvalidInput,
-      `invalid escrow id: ${escrowId}`,
     );
   }
 

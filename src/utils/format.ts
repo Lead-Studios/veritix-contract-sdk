@@ -7,12 +7,39 @@
  * `bigint` to avoid floating-point precision loss. These two helpers convert
  * between the display unit (XLM) and the wire unit (stroops).
  *
- * `formatXLM` (display formatting with configurable precision) is scoped to
- * issue #595 and is intentionally not included here.
  */
 
 /** Number of stroops in one XLM (7 decimal places). */
 const STROOPS_PER_XLM = 10_000_000n;
+
+/**
+ * Formats a stroop amount as an XLM string with grouped thousands and
+ * configurable decimal places.
+ *
+ * Values are rounded half up when fewer than 7 decimal places are requested.
+ *
+ * @param stroops - Amount in stroops.
+ * @param decimals - Number of decimal places to display (0–7; defaults to 7).
+ * @throws {TypeError} if `stroops` is not a non-negative bigint or `decimals`
+ *   is not an integer between 0 and 7.
+ */
+export function formatXLM(stroops: bigint, decimals = 7): string {
+  if (typeof stroops !== 'bigint' || stroops < 0n) {
+    throw new TypeError('formatXLM: stroops must be a non-negative bigint');
+  }
+  if (!Number.isInteger(decimals) || decimals < 0 || decimals > 7) {
+    throw new TypeError('formatXLM: decimals must be an integer between 0 and 7');
+  }
+
+  const displayScale = 10n ** BigInt(decimals);
+  const stroopsPerDisplayUnit = 10n ** BigInt(7 - decimals);
+  const roundedAmount = (stroops + stroopsPerDisplayUnit / 2n) / stroopsPerDisplayUnit;
+  const whole = (roundedAmount / displayScale).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  if (decimals === 0) return whole;
+
+  const fraction = (roundedAmount % displayScale).toString().padStart(decimals, '0');
+  return `${whole}.${fraction}`;
+}
 
 /**
  * Converts a stroop amount to an XLM string with exactly 7 decimal places.

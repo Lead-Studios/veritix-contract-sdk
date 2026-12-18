@@ -16,6 +16,8 @@ export interface BatchMintItem {
   amount: bigint;
 }
 
+export type BatchMintEntry = BatchMintItem;
+
 export interface BatchBurnItem {
   from: string;
   amount: bigint;
@@ -26,6 +28,9 @@ export interface BatchTransferItem {
   amount: bigint;
   memo?: string;
 }
+
+export type BatchTransferRecipient = BatchTransferItem;
+export type BatchTransferWithMemoRecipient = BatchTransferItem & { memo: string };
 
 /** Batched token operations; every method validates the batch size first. */
 export class BatchModule {
@@ -67,7 +72,7 @@ export class BatchModule {
     return this.call('transfer_batch', items);
   }
 
-  async transferBatchWithMemo(items: (BatchTransferItem & { memo: string })[]): Promise<TransactionResult> {
+  async transferBatchWithMemo(items: BatchTransferWithMemoRecipient[]): Promise<TransactionResult> {
     return this.call('transfer_batch_with_memo', items);
   }
 
