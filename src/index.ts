@@ -8,6 +8,8 @@ export { TokenModule } from './modules/token';
 export { EscrowModule } from './modules/escrow';
 export type { CreateEscrowInput, CreateEscrowOutcome } from './modules/escrow';
 export { DisputeModule } from './modules/dispute';
+export { SplitterModule } from './modules/splitter';
+export { RecurringModule } from './modules/recurring';
 export { BatchModule } from './modules/batch';
 export * from './types';
 export { VeriTixError, VeriTixErrorCode, parseSorobanError } from './utils/errors';
