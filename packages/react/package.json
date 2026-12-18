@@ -20,6 +20,11 @@
     "react": ">=18",
     "@veritix/contract-sdk": "^0.1.0"
   },
+  "peerDependenciesMeta": {
+    "@veritix/contract-sdk": {
+      "optional": true
+    }
+  },
   "devDependencies": {
     "react": "^18.3.1",
     "@types/react": "^18.3.3",
