@@ -36,10 +36,10 @@ export function validateRecipients(recipients: SplitRecipient[]): void {
   let total = 0;
 
   if (recipients.length === 0) {
-    throw new VeriTixError(
-      VeriTixErrorCode.InvalidInput,
-      'a split requires at least one recipient',
-    );
+    problems.push({
+      code: VeriTixErrorCode.InvalidInput,
+      message: 'a split requires at least one recipient',
+    });
   }
 
   recipients.forEach(({ address, shareBps }, index) => {
