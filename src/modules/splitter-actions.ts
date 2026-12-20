@@ -67,7 +67,7 @@ export function validateRecipients(recipients: SplitRecipient[]): void {
     }
   });
 
-  if (recipients.length > 0 && total !== TOTAL_BPS) {
+  if (total !== TOTAL_BPS) {
     problems.push({
       code: VeriTixErrorCode.SplitInvalidShares,
       message: `recipient shares must sum to ${TOTAL_BPS} bps, got ${total}`,
@@ -78,6 +78,13 @@ export function validateRecipients(recipients: SplitRecipient[]): void {
   if (firstProblem) {
     throw new VeriTixError(
       firstProblem.code,
+  if (problems.length > 0) {
+    const first = problems[0];
+    if (!first) {
+      throw new VeriTixError(VeriTixErrorCode.InvalidInput, 'invalid split recipients');
+    }
+    throw new VeriTixError(
+      first.code,
       `invalid split recipients: ${problems.map(({ message }) => message).join('; ')}`,
     );
   }
@@ -93,7 +100,7 @@ export async function createSplit(
   invoker: ContractInvoker,
   sender: string,
   recipients: SplitRecipient[],
-  totalAmount: bigint
+  totalAmount: bigint,
 ): Promise<bigint> {
   validateRecipients(recipients);
   const result = await invoker.invoke('create_split', [sender, recipients, totalAmount]);
@@ -116,7 +123,11 @@ export async function createRevenueSplit(
   invoker: ContractInvoker,
   sender: string,
   totalAmount: bigint,
-  shares: { organizer: { address: string; shareBps: number }; artist: { address: string; shareBps: number }; venue: { address: string; shareBps: number } }
+  shares: {
+    organizer: { address: string; shareBps: number };
+    artist: { address: string; shareBps: number };
+    venue: { address: string; shareBps: number };
+  },
 ): Promise<bigint> {
   const recipients: SplitRecipient[] = [shares.organizer, shares.artist, shares.venue];
   return createSplit(invoker, sender, recipients, totalAmount);
@@ -143,16 +154,18 @@ export interface RevenueSharePreviewEntry {
  */
 export function getRevenueSharePreview(
   recipients: SplitRecipient[],
-  totalAmount: bigint
+  totalAmount: bigint,
 ): RevenueSharePreviewEntry[] {
   const amounts = recipients.map(
-    ({ shareBps }) => (totalAmount * BigInt(shareBps)) / BigInt(TOTAL_BPS)
+    ({ shareBps }) => (totalAmount * BigInt(shareBps)) / BigInt(TOTAL_BPS),
   );
   if (amounts.length === 0) {
     return [];
   }
   const remainder = totalAmount - amounts.reduce((sum, amount) => sum + amount, 0n);
   amounts[0] = (amounts[0] ?? 0n) + remainder;
+  const firstAmount = amounts[0] ?? 0n;
+  amounts[0] = firstAmount + remainder;
   return recipients.map(({ address, shareBps }, index) => ({
     address,
     shareBps,
@@ -172,7 +185,7 @@ export function getRevenueSharePreview(
 export async function distribute(
   invoker: ContractInvoker,
   caller: string,
-  splitId: bigint
+  splitId: bigint,
 ): Promise<void> {
   await invoker.invoke('distribute_split', [caller, splitId]);
 }
@@ -186,7 +199,7 @@ export async function distribute(
 export async function bulkDistribute(
   invoker: ContractInvoker,
   caller: string,
-  splitIds: bigint[]
+  splitIds: bigint[],
 ): Promise<{ distributed: bigint[]; failed: { id: bigint; error: string }[] }> {
   if (splitIds.length > MAX_BATCH_SIZE) {
     throw new VeriTixError(
