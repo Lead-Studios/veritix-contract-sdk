@@ -26,6 +26,7 @@ import { RecurringModule } from './modules/recurring';
 import { AdminModule } from './modules/admin';
 import { TokenModule } from './modules/token';
 import { EscrowModule } from './modules/escrow';
+// Single import for the shared client types (EscrowRecord, TransactionResult).
 import type { ContractInvoker, EscrowRecord, TransactionResult } from './types';
 import { BatchModule } from './modules/batch';
 import { PauseControlModule } from './modules/pause-control';
