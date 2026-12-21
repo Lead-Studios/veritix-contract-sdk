@@ -74,6 +74,10 @@ export function validateRecipients(recipients: SplitRecipient[]): void {
     });
   }
 
+  const firstProblem = problems[0];
+  if (firstProblem) {
+    throw new VeriTixError(
+      firstProblem.code,
   if (problems.length > 0) {
     const first = problems[0];
     if (!first) {
@@ -159,6 +163,7 @@ export function getRevenueSharePreview(
     return [];
   }
   const remainder = totalAmount - amounts.reduce((sum, amount) => sum + amount, 0n);
+  amounts[0] = (amounts[0] ?? 0n) + remainder;
   const firstAmount = amounts[0] ?? 0n;
   amounts[0] = firstAmount + remainder;
   return recipients.map(({ address, shareBps }, index) => ({

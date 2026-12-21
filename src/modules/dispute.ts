@@ -11,7 +11,6 @@
  * since `client.ts` is shared across several in-flight contributions).
  */
 import type { ContractReader, DisputeRecord } from '../types';
-import type { DisputeRecord } from '../types';
 import { VeriTixError, VeriTixErrorCode } from '../utils/errors';
 import { assertValidAddress } from '../utils/network';
 import * as actions from './dispute-actions';
